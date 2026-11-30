@@ -29,10 +29,11 @@ install.packages("PBD")
 
 ### From GitHub
 
-Because the PBD package is located in the folder `PBD`, do:
+The package is at the top level of the repository:
 
 ```
-devtools::install_github("rsetienne/PBD/PBD")
+remotes::install_github("rsetienne/PBD")             # master
+remotes::install_github("rsetienne/PBD@develop")     # development version
 ```
 
 ## Using PBD as a package dependency
@@ -57,9 +58,7 @@ Suggests:
 
 ### From GitHub
 
-Because the PBD package is located in the folder `PBD`, do:
-
 ```
 Remotes:
-  rsetienne/PBD/PBD
+  rsetienne/PBD
 ```

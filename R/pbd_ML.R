@@ -136,7 +136,9 @@ pbd_ML = function(
           MLpars1 = rep(0,4)
           MLpars1[idparsopt] = MLpars
           if(length(idparsfix) != 0) { MLpars1[idparsfix] = parsfix }
-          if(exteq == 1) { MLpars1[4] = MLpars[2] }
+          # mu_2 equals mu_1, whether mu_1 was optimized or fixed
+          # (MLpars[2] is only mu_1 when idparsopt starts with 1:2)
+          if(exteq == 1) { MLpars1[4] = MLpars1[2] }
           if(MLpars1[3] > 10^7){MLpars1[3] = Inf}
           ML = as.numeric(unlist(out$fvalues))
           out2 = data.frame(b = MLpars1[1],mu_1 = MLpars1[2],lambda_1 = MLpars1[3], mu_2 = MLpars1[4], loglik = ML, df = length(initparsopt), conv = unlist(out$conv))

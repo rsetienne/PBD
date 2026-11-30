@@ -118,7 +118,11 @@ pbd_loglik = function(
     (cond == 1) * soc * log(y[length(brts) + 1,2])
   if(length(brts) > 1)
   {
-    loglik = loglik + sum(log(b) + log(y[2:length(brts),2]) + log(1 - y[2:length(brts),3]))
+    # b was evaluated at all branching times; the nodes are all but the last
+    # (the stem or crown age). Recycling the full vector gave a wrong sum
+    # (and a warning) when b depends on time.
+    bnodes = rep_len(b, length(brts))[1:(length(brts) - 1)]
+    loglik = loglik + sum(log(bnodes) + log(y[2:length(brts),2]) + log(1 - y[2:length(brts),3]))
   }
   if(cond == 2)
   {
@@ -140,8 +144,9 @@ pbd_loglik = function(
     {
       n_u = n_l - 1
       n_l = soc
-      logcond = log(y[length(brts) + 1,2]^(-2) - sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
-      if(logcond == -Inf)
+      # P(N >= n_l)/H^soc = H^(-soc) - sum_{n = soc}^{n_l - 1} P(N = n)/H^soc
+      logcond = log(y[length(brts) + 1,2]^(-soc) - sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
+      if(!is.finite(logcond)) # -Inf, or NaN when rounding makes the difference negative
       {
         cat('Catastrophic cancellation encountered. Trying now with 10000 as upper bound.\n')
         logcond = log(sum(exp(logcondfun((n_u + 1):10000,soc,y[(length(brts) + 1),2]))))

@@ -29,8 +29,9 @@ la2 = pars[2]
 mu2 = pars[3]
 if(la2 < Inf)
 {
-   rho_moment = stats::integrate(function(x) {x^order * pbd_durspec_density(pars,x) },lower = 0, upper = Inf, abs.tol = 1e-10)
+   rho_moment = stats::integrate(function(x) {x^order * pbd_durspec_density(pars,x) },lower = 0, upper = Inf, abs.tol = 1e-10)$value
 } else {
+   # instantaneous speciation completion: the duration is 0 with probability 1
    if(order == 0)
    {
        rho_moment = 1
@@ -38,5 +39,5 @@ if(la2 < Inf)
        rho_moment = 0
    }
 }
-return(rho_moment$value)
+return(rho_moment)
 }

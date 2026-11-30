@@ -14,9 +14,14 @@ checkgood = function(L,si,sg,id1)
         birth = L[rowinc,3]
         #parent = L[si[j] - id1,2]
         #birth = L[si[j] - id1,3]
-        while(found == 0 & parent > 1)
+        # A negative parent id means that the parent was incipient at the
+        # birth of the daughter; the ancestry must be followed through it
+        # (abs()), otherwise an incipient species that belongs to a species
+        # that arose in this crown lineage is not found.
+        while(found == 0 & abs(parent) > 1)
         {
-            rowpar = which(L[,1] == parent)
+            rowpar = which(L[,1] == abs(parent))
+            if(length(rowpar) == 0) { break } # the parent is outside this crown lineage
             if(L[rowpar,4] > -1 & L[rowpar,4] < birth)
             #if(L[parent - id1,4] > -1 & L[parent - id1,4] < birth)
             {
@@ -40,7 +45,18 @@ detphy = function(L, age, ig = F, dropextinct = T)
    dimL = dim(L)
    if((dimL[1] == 1))
    {
-      linlist = paste("(S-1-1-1:",age,");",sep = "")
+      # a single lineage that never speciated (only possible for a stem age):
+      # the same tip label as in the other trees ("S-1-1-1" before), and the
+      # mapping of the edge for read.simmap() (it failed without it)
+      tiplab = paste("S",paste(L[1,6],L[1,6],L[1,1],sep = "-"),sep = "")
+      tend = ifelse(dropextinct == F & L[1,5] > -1, L[1,5], age)
+      linlist = rep("",8) # the tree is returned as linlist[7] (before, the string itself was linlist and NA was returned)
+      if(ig == FALSE)
+      {
+         linlist[7] = paste("(",tiplab,":",tend,");",sep = "")
+      } else {
+         linlist[7] = paste("(",tiplab,":{g,",tend,":i,0:g,0});",sep = "")
+      }
    } else {
    L = L[order(L[,1]),1:6]
    if(dropextinct == T)
@@ -137,19 +153,38 @@ detphy = function(L, age, ig = F, dropextinct = T)
           done = 1
           if(ig == FALSE)
           {
-             linlist[7] = paste(linlist[7],":",abs(as.numeric(linlist[3])),";",sep = "")
+             # root edge: from the start of the process (the birth of the first
+             # lineage) to the root node: 1e-10 for a crown age; for a stem age
+             # it is the stem. Before, abs(birth time of the remaining row) was
+             # used, which is 1e-10 or, if that lineage was not the first one,
+             # its birth time, but not the stem.
+             # (A root node at the start, i.e. a crown, keeps the old root edge, so that crown trees are unchanged.)
+             rootedge = ifelse(as.numeric(linlist[8]) > 1e-9,as.numeric(linlist[8]) - min(L[,3]),abs(as.numeric(linlist[3])))
+             linlist[7] = paste(linlist[7],":",rootedge,";",sep = "")
           } else {
              linlist[7] = paste(linlist[7],";",sep = "")
           }
       } else {
           if(nrow(linlist) == 1)
           {
+              # only one lineage in the tree (possible for a stem age)
               done = 1
               if(ig == FALSE)
               {
                  linlist[7] = paste("(",linlist[7],":",age,");",sep = "")
               } else {
-                 linlist[7] = paste(linlist[7],";",sep = "")
+                 # read.simmap() needs a tree in parentheses with the mapping
+                 # of the edge (before, it failed on 'S1-1-1;')
+                 startedge = max(0,as.numeric(linlist[3]))
+                 comptime = as.numeric(linlist[4])
+                 endedge = as.numeric(linlist[8])
+                 if(comptime == -1 | comptime > endedge)
+                 {
+                     comptime = endedge
+                 }
+                 itime = max(0,comptime - startedge)
+                 gtime = endedge - max(comptime,startedge)
+                 linlist[7] = paste("(",linlist[7],":{g,",gtime,":i,",itime,":g,0});",sep = "")
               }
           }
       }
@@ -172,7 +207,7 @@ sampletree = function(L, age, samplemethod = "random")
    lenL <- length(L[,1])
    if(samplemethod == "random")
    {
-      neworder = DDD::sample2(1:lenL, replace = F)
+      neworder = DDD::sample2(1:lenL, size = lenL, replace = F) # size is needed when lenL == 1
    }
    if(samplemethod == "youngest")
    {
@@ -192,7 +227,7 @@ sampletree = function(L, age, samplemethod = "random")
       # Add column for 'importance', will be sorted on later
       L <- cbind(L, M)
       # Skip 1, because parent 0 is not in L table
-      for (i in 2:lenL) {
+      for (i in seq_len(lenL)[-1]) {
         # [i,2]: parent
         # [i,6]: species index
         # If parent has different species index than daughter
@@ -210,7 +245,7 @@ sampletree = function(L, age, samplemethod = "random")
         }
       }
       # Go backwards because we set everyone's parents which goes youngest to oldest, skip 1, because parent 0 is not in L table
-      for (i in lenL:2) {
+      for (i in rev(seq_len(lenL)[-1])) {
         # If daughter 'importance' is set
         if (L[i, 7] != -1e10) {
           # If parent 'importance' is less than daughter speciation initiation time
@@ -221,7 +256,7 @@ sampletree = function(L, age, samplemethod = "random")
         }
       }
       # Skip 1, because parent 0 is not in L table
-      for (i in 2:lenL) {
+      for (i in seq_len(lenL)[-1]) {
         # If daughter 'importance' is not set
         if (L[i, 7] == -1e10) {
           # If parent 'importance' is set
@@ -241,7 +276,7 @@ sampletree = function(L, age, samplemethod = "random")
       # Order on 'importance'
       neworder <- order(L[, 7], decreasing = TRUE)
       # Remove new column
-      L <- L[, -7]
+      L <- L[, -7, drop = FALSE]
    }
    if (samplemethod == "longest")
    {
@@ -253,7 +288,7 @@ sampletree = function(L, age, samplemethod = "random")
      # Add column for 'importance', will be sorted on later
      L <- cbind(L, M)
      # Skip 1, because parent 0 is not in L table
-     for (i in 2:lenL) {
+     for (i in seq_len(lenL)[-1]) {
        # [i,2]: parent
        # [i,6]: species index
        # If parent has different species index than daughter
@@ -271,7 +306,7 @@ sampletree = function(L, age, samplemethod = "random")
        }
      }
      # Go backwards because we set everyone's parents which goes youngest to oldest, skip 1, because parent 0 is not in L table
-     for (i in lenL:2) {
+     for (i in rev(seq_len(lenL)[-1])) {
        # If daughter 'importance' is set
        if (L[i, 7] != -1e10) {
          # If parent 'importance' is less than daughter speciation initiation time
@@ -282,7 +317,7 @@ sampletree = function(L, age, samplemethod = "random")
        }
      }
      # Skip 1, because parent 0 is not in L table
-     for (i in 2:lenL) {
+     for (i in seq_len(lenL)[-1]) {
        # If daughter 'importance' is not set
        if (L[i, 7] == -1e10) {
          # If parent 'importance' is set
@@ -302,9 +337,9 @@ sampletree = function(L, age, samplemethod = "random")
      # Order on 'importance'
      neworder <- order(L[, 7], decreasing = FALSE)
      # Remove new column
-     L <- L[, -7]
+     L <- L[, -7, drop = FALSE]
    }
-   L2 = L[neworder,]
+   L2 = L[neworder,,drop = FALSE]
    ss = NULL
    for(i in 1:lenL)
    {
@@ -318,12 +353,17 @@ sampletree = function(L, age, samplemethod = "random")
            }
        }
    }
-   L2 = L2[rev(order(L2[,3])),]
+   L2 = L2[rev(order(L2[,3])),,drop = FALSE]
    return(L2)
 }
 
 pbd_reconstruct = function(L)
 {
+  if(nrow(L) == 1)
+  {
+    # a single lineage that never speciated (only possible for a stem age)
+    return(matrix(c(L[1,1],0,-1e-10,-1e-10,-1,L[1,6]),nrow = 1))
+  }
   L2 = L[order(L[,3]),]
   L3 = L2
   for(i in 1:length(L2[,2]))

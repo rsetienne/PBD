@@ -146,8 +146,14 @@ while(i <= soc)
       }
       if(Ng + Ni > limitsize)
       {
+        # abort this lineage: it is simulated again. Emptying sg and si as
+        # well makes sure that checkgood() rejects an aborted second crown
+        # lineage (before, it was accepted, cut off at the time the limit
+        # was exceeded, with its lineages extended to the present).
         Ni <- 0
         Ng <- 0
+        sg <- NULL
+        si <- NULL
       }
       rates <- c(la1*Ng,mu1*Ng,la2*Ni,la3*Ni,mu2*Ni)
       if(sum(rates) != 0) {
@@ -210,19 +216,19 @@ stree_longest <- ape::as.phylo(ape::read.tree(text = detphy(sL_longest, age)))
 
 sL_random[, 3:5][which(sL_random[, 3:5] == -1)] <- age + 1
 sL_random[, 3:5] <- age - sL_random[, 3:5]
-sL_random <- sL_random[order(sL_random[, 1]), ]
+sL_random <- sL_random[order(sL_random[, 1]), , drop = FALSE]
 sL_oldest[, 3:5][which(sL_oldest[, 3:5] == -1)] <- age + 1
 sL_oldest[, 3:5] <- age - sL_oldest[, 3:5]
-sL_oldest <- sL_oldest[order(sL_oldest[, 1]), ]
+sL_oldest <- sL_oldest[order(sL_oldest[, 1]), , drop = FALSE]
 sL_youngest[, 3:5][which(sL_youngest[, 3:5] == -1)] <- age + 1
 sL_youngest[, 3:5] <- age - sL_youngest[, 3:5]
-sL_youngest <- sL_youngest[order(sL_youngest[, 1]), ]
+sL_youngest <- sL_youngest[order(sL_youngest[, 1]), , drop = FALSE]
 sL_shortest[, 3:5][which(sL_shortest[, 3:5] == -1)] <- age + 1
 sL_shortest[, 3:5] <- age - sL_shortest[, 3:5]
-sL_shortest <- sL_shortest[order(sL_shortest[, 1]), ]
+sL_shortest <- sL_shortest[order(sL_shortest[, 1]), , drop = FALSE]
 sL_longest[, 3:5][which(sL_longest[, 3:5] == -1)] <- age + 1
 sL_longest[, 3:5] <- age - sL_longest[, 3:5]
-sL_longest <- sL_longest[order(sL_longest[, 1]), ]
+sL_longest <- sL_longest[order(sL_longest[, 1]), , drop = FALSE]
 
 #sL = sampletree(absL,age)
 #stree = as.phylo(read.tree(text = detphy(sL,age)))
@@ -235,12 +241,12 @@ reconL <- pbd_reconstruct(L0)
 recontree <- ape::as.phylo(ape::read.tree(text = detphy(reconL,age)))
 L[,3:5][which(L[,3:5] == -1)] <- age + 1
 L[,3:5] <- age - L[,3:5]
-L <- L[order(L[,1]),]
+L <- L[order(L[,1]),,drop = FALSE]
 #reducL = cbind(L[,3],abs(L[,2:1]),L[,5],L[,4],L[,6])
 #fulltree = L2phylo2(reducL,dropextinct = F)
 reconL[,3:5][which(reconL[,3:5] == -1)] <- age + 1
 reconL[,3:5] <- age - reconL[,3:5]
-reconL <- reconL[order(reconL[,1]),]
+reconL <- reconL[order(reconL[,1]),,drop = FALSE]
 
 if(plotit == TRUE)
 {
