@@ -27,9 +27,29 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// pbd_sim_fast_cpp
+List pbd_sim_fast_cpp(NumericVector pars, double age, int cond, int sampling, double max_lineages, double max_species, double maxtries, double time_limit, bool return_L);
+RcppExport SEXP _PBD_pbd_sim_fast_cpp(SEXP parsSEXP, SEXP ageSEXP, SEXP condSEXP, SEXP samplingSEXP, SEXP max_lineagesSEXP, SEXP max_speciesSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP return_LSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type pars(parsSEXP);
+    Rcpp::traits::input_parameter< double >::type age(ageSEXP);
+    Rcpp::traits::input_parameter< int >::type cond(condSEXP);
+    Rcpp::traits::input_parameter< int >::type sampling(samplingSEXP);
+    Rcpp::traits::input_parameter< double >::type max_lineages(max_lineagesSEXP);
+    Rcpp::traits::input_parameter< double >::type max_species(max_speciesSEXP);
+    Rcpp::traits::input_parameter< double >::type maxtries(maxtriesSEXP);
+    Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
+    Rcpp::traits::input_parameter< bool >::type return_L(return_LSEXP);
+    rcpp_result_gen = Rcpp::wrap(pbd_sim_fast_cpp(pars, age, cond, sampling, max_lineages, max_species, maxtries, time_limit, return_L));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_PBD_pbd_integrate_odeint", (DL_FUNC) &_PBD_pbd_integrate_odeint, 6},
+    {"_PBD_pbd_sim_fast_cpp", (DL_FUNC) &_PBD_pbd_sim_fast_cpp, 9},
     {NULL, NULL, 0}
 };
 

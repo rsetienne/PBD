@@ -115,3 +115,12 @@ test_that("pbd_bootstrap uses the initial values of the optimized parameters", {
   expect_true(all(sim$mu_1 == 0.05 | sim$conv == -1))
   expect_true(all(sim$mu_2 == sim$mu_1 | sim$conv == -1))
 })
+
+test_that("compiled code works in a fresh R session (Rcpp is imported)", {
+  skip_on_cran()
+  rscript <- file.path(R.home("bin"), "Rscript")
+  out <- suppressWarnings(system2(rscript, c("-e", shQuote("cat(PBD::pbd_numspec_vec2()$numspec_tot)")),
+                                  stdout = TRUE, stderr = TRUE))
+  expect_false(any(grepl("enterRNGScope", out)))
+  expect_equal(as.numeric(utils::tail(out, 1)), exp(2), tolerance = 1e-6)
+})

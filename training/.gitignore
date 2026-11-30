@@ -1,0 +1,12 @@
+# what a run writes into this folder (the scripts run in place)
+run/
+trial/
+pilot/
+logs/
+logs_before_*/
+pbd_nn_*_results/
+pbd_nn_*_results.tar.gz
+pbd_nn_*_results.old_*
+PBD_NN_*_trial.rds
+PBD_NN_*_production.rds
+PBD_NN_*_pilot.rds

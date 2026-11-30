@@ -1,13 +1,13 @@
 Package: PBD
 Type: Package
 Title: Protracted Birth-Death Model of Diversification
-Version: 1.6
-Date: 2026-09-04
+Version: 1.7
+Date: 2026-11-30
 Depends:
     R (>= 3.0.2)
 Imports:
+    Rcpp (>= 1.0.10),
     deSolve,
-    ade4,
     ape,
     DDD,
     Matrix,
@@ -15,6 +15,7 @@ Imports:
     graphics,
     stats,
     testit,
+    tools,
     utils
 LinkingTo: 
   Rcpp (>= 1.0.10),
@@ -23,7 +24,8 @@ LinkingTo:
 Suggests:
     knitr,
     rmarkdown,
-    testthat
+    testthat,
+    treestats (>= 1.70)
 Authors@R: c(
     person(given = "Rampal S.",
            family = "Etienne",
@@ -50,7 +52,10 @@ Authors@R: c(
            role = c("ctb"),
            comment = c(ORCID = "0000-0002-1447-7630")))
 Description: Conducts maximum likelihood analysis and simulation of the
-    protracted birth-death model of diversification. See
+    protracted birth-death model of diversification, and neural posterior
+    estimation of its parameters from summary statistics of a tree, also for
+    the model in which good and incipient species have different
+    speciation-initiation rates. See
     Etienne, R.S. & J. Rosindell 2012 <doi:10.1093/sysbio/syr091>;
     Lambert, A., H. Morlon & R.S. Etienne 2014, <doi:10.1007/s00285-014-0767-x>;
     Etienne, R.S., H. Morlon & A. Lambert 2014, <doi:10.1111/evo.12433>.
