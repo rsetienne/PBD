@@ -281,8 +281,9 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #' @param check Warn if the tree is outside what the training covers (number of tips outside the window: an error;
 #'   summary statistics outside the range of the training trees, or an unusual combination of them: a warning).
 #' @return An object of class \code{pbd_nn}: a list with \code{summary} (median, mean and credible interval of every
-#'   rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}; for the full model also
-#'   of the ratio b_i / b_g), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
+#'   rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}, in units of time; for the full
+#'   model also of the ratio b_i / b_g; the column \code{median_per_crown_age} has the medians with the crown age as
+#'   the unit of time), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
 #'   (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside}, \code{warnings},
 #'   \code{prior} and \code{type}.
 #' @seealso \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
@@ -334,7 +335,7 @@ PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = N
                      median = apply(all_draws, 2, stats::median), mean = colMeans(all_draws),
                      lower = apply(all_draws, 2, stats::quantile, a, names = FALSE),
                      upper = apply(all_draws, 2, stats::quantile, 1 - a, names = FALSE),
-                     median_per_crown_age = c(apply(dr, 2, stats::median), stats::median(ds * crown_age), if (type == "full") stats::median(bi / bg)),
+                     median_per_crown_age = c(apply(dr, 2, stats::median), stats::median(ds / crown_age), if (type == "full") stats::median(bi / bg)),
                      stringsAsFactors = FALSE)
   rownames(summ) <- NULL
   for (w in warn) warning(w, call. = FALSE)

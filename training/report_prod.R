@@ -131,10 +131,11 @@ if (!is.null(ml_f) && !is.null(val$full)) {
   tabs <- rbind(cbind(estimator = "ML (b_g = b_i, misspecified)", err_tab(ml[got_ml, , drop = FALSE], truth[got_ml, , drop = FALSE], pn)),
                 cbind(estimator = "NN full", err_tab(nn[got_ml, , drop = FALSE], truth[got_ml, , drop = FALSE], pn)))
   bt <- data.frame(true_log10_bg = v$truth[rows, "b_g"], true_log10_bi = v$truth[rows, "b_i"], ml_log10_b = lim(ml_f$ml_b))
-  cb <- if (sum(got_ml) > 5) stats::coef(stats::lm(ml_log10_b ~ true_log10_bg + true_log10_bi, data = bt[got_ml, ])) else rep(NA, 3)
-  btxt <- if (any(is.na(cb))) "(too few converged fits for the regression of the ML estimate of b on b_g and b_i)" else
-    paste0("The ML estimate of b follows log10 b ~ ", round(cb[2], 2), " log10 b_g + ", round(cb[3], 2), " log10 b_i (linear regression), i.e. it is mostly the initiation rate of ",
-           if (cb[2] > cb[3]) "good" else "incipient", " species.")
+  # which of b_g and b_i does the ML estimate of b follow?  (Spearman correlations on the trees where ML gave an estimate)
+  cg <- if (sum(got_ml) > 5) stats::cor(bt$ml_log10_b[got_ml], bt$true_log10_bg[got_ml], method = "spearman") else NA
+  ci <- if (sum(got_ml) > 5) stats::cor(bt$ml_log10_b[got_ml], bt$true_log10_bi[got_ml], method = "spearman") else NA
+  btxt <- if (is.na(cg)) "(too few fits for the correlation of the ML estimate of b with b_g and b_i)" else
+    paste0("Spearman correlation of the ML estimate of b with the true b_g: ", round(cg, 3), ", with the true b_i: ", round(ci, 3), ".")
   add(paste0("## 3. The full model's check trees (b_g != b_i): ML with b_g = b_i (misspecified) against the full network, ", nrow(ml_f), " trees"), "",
       paste0("ML converged on ", round(100 * mean(ok_ml), 1), "% of the trees, stopped at the iteration limit on ", round(100 * mean(ml_f$status == "iteration limit"), 1),
              "% and failed on ", round(100 * mean(ml_f$status == "failed"), 1), "%. ", btxt), "", "Errors on the trees where ML gave an estimate:", "", fmt_tab(tabs))

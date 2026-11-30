@@ -63,6 +63,8 @@ test_that("PBD_NN runs for both models and gives sensible output", {
     expect_equal(fit$summary$median[match(pn, fit$summary$parameter)] * 5, fit$summary$median_per_crown_age[match(pn, fit$summary$parameter)], tolerance = 1e-10)
     expect_true(all(fit$summary$lower <= fit$summary$median & fit$summary$median <= fit$summary$upper))
     expect_true("durspec_mean" %in% fit$summary$parameter)
+    ids <- match("durspec_mean", fit$summary$parameter)
+    expect_equal(fit$summary$median_per_crown_age[ids], fit$summary$median[ids] / 5, tolerance = 1e-10)   # a duration: in crown ages
     if (type == "full") { expect_true(fit$prob_bi_gt_bg >= 0 && fit$prob_bi_gt_bg <= 1); expect_true("b_i_over_b_g" %in% fit$summary$parameter) }
     out <- utils::capture.output(print(fit))
     expect_true(any(grepl("PBD_NN", out)))

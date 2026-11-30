@@ -27,8 +27,8 @@
 //   2 = youngest (latest birth), as samplemethod of pbd_sim().
 //
 // A simulation is stopped (status "too many lineages" / "too many species") as soon as the number of
-// living lineages (good + incipient, both sides together) exceeds max_lineages or the number of living
-// species exceeds max_species.
+// living lineages (good + incipient, both sides together) exceeds max_lineages, the number of lineages
+// ever born exceeds 25 * max_lineages (memory), or the number of living species exceeds max_species.
 
 #include <Rcpp.h>
 #include <vector>
@@ -115,6 +115,7 @@ public:
         L_[p].death = t; remove_at(inc_, k); remove_member(L_[p].label);
       }
       if ((double)(good_.size() + inc_.size() + extra_alive) > max_lin_) return 1;
+      if ((double)L_.size() > 25.0 * max_lin_) return 1;         // memory: lineages ever born (alive or dead), 48 bytes each
       if ((double)(nspec_alive_ + other_alive_species) > max_spec_) return 2;
       if (++nevents % 10000 == 0 && time_limit_ > 0 &&
           (double)(std::clock() - t_start_) / CLOCKS_PER_SEC > time_limit_) return 3;

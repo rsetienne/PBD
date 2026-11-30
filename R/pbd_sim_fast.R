@@ -42,7 +42,8 @@
 #' @param sampling \code{"random"}, \code{"oldest"} or \code{"youngest"}.
 #' @param cond \code{"sampled"} or \code{"pbd_sim"} (see Details).
 #' @param max_lineages The simulation stops (status \code{"too many lineages"})
-#'   as soon as more lineages (good and incipient) are alive.
+#'   as soon as more lineages (good and incipient) are alive, or more than 25
+#'   times as many lineages have been born (a limit on the memory).
 #' @param max_species The simulation stops (status \code{"too many species"})
 #'   as soon as more species are alive.
 #' @param maxtries Largest number of simulations of a crown lineage before

@@ -62,6 +62,8 @@ When `status_nn.sh trial` says `report: done`, look at
 
 In the sandbox where the scripts were written (no Slurm; `run_local.sh` runs the same scripts one after the other) the trial took about 20 minutes on 2 cores.
 
+Optionally, a medium test: `bash submit_nn.sh pilot` (folder `pilot/`: 40,000 training trees per model, 3 members of 40 passes, 300 maximum likelihood fits; about 3 core-hours of simulation and 1 of maximum likelihood). Section 5 shows what it gave in the sandbox.
+
 ## 4. The real run
 
 ```
@@ -112,6 +114,19 @@ fit$draws                 # posterior draws per crown age
 
 `PBD_NN()` stops for a tree with fewer than 10 or more than 500 tips (the window of the training), and warns when a summary statistic is outside the range of the training trees or when the version of treestats differs from the one of the training (a statistic of treestats that changes would change the input of the network).
 
+### What the pilot gave (sandbox, 2026-11-30: 40,000 training trees per model, 3 members, 40 passes, 2,000 check trees per model)
+
+These numbers are from a small training set; the production run should be better, but they show what to expect. Errors are on the log10 scale of the rates per crown age (posterior median for the networks).
+
+* **Both networks are calibrated**: the 50/80/90/95% intervals contain the truth in 48-52%, 78-82%, 89-91% and 94-96% of the check trees for every rate; rank statistics are uniform (chi-square below the 95% limit of 16.9, 9 df) except for mu_g (17.4) and mu_i (28.4) of the full network.
+* **What the trees tell**: b (equal_b) MAE 0.094, width of the 90% interval 19% of the prior; lambda MAE 0.24 (33%); mean duration of speciation MAE 0.15; in the full model b_i (MAE 0.18, 38%) is better known than b_g (0.23, 48%). **The extinction rates mu_g and mu_i are hardly identifiable** (90% intervals 80% as wide as the prior; the medians stay near the prior median). Errors fall with the number of tips (lambda, full network: MAE 0.37 for 10-20 tips, 0.13 for 201-500).
+* **b_i against b_g** (full network): the posterior probability that b_i > b_g has a Brier score of 0.17 (0.25 without information); on 9.6% of the trees it is above 0.95 or below 0.05, and then it is right in 98.4%.
+* **Maximum likelihood on 200 equal_b trees** (where the likelihood is the right model): pbd_ML (4 free rates, best of two starts, one of them the true rates) converged on 68% and stopped at its iteration limit on 32%; it put mu_g at 0 on 40% and mu_i at 0 on 20% of the trees. Median absolute error, ML against the equal_b network: b 0.158 / 0.065, lambda 0.342 / 0.179, mean duration of speciation 0.122 / 0.093; the network was closer to the truth than ML on 69% (b), 67% (lambda) and 59% (duration) of the trees, and the gap is largest for small trees. For mu_g and mu_i neither method recovers the truth: ML gives extreme values, the network the prior median (so its smaller error for mu means little).
+* The **full network on the same trees** (true b_g = b_i) loses little: its 90% intervals of b_g and b_i contain the true b in 94% of the trees; lambda MAE 0.28 (0.26 for the equal_b network).
+* **Full model's trees, ML misspecified** (b_g = b_i assumed; 100 trees): lambda MAE 0.55 (ML) against 0.20 (full network), duration of speciation 0.25 against 0.14. The ML estimate of b correlates weakly with the true b_i (Spearman 0.22) and not with b_g (0.02).
+
+Two caveats for the comparison: the trees have one **random** representative per species, the situation of real data, for which the likelihood of PBD (the coalescent point process of Lambert et al.) is an approximation, whereas the networks are trained on exactly such trees; and the networks are trained on trees with 10 to 500 tips under the prior of section 1, while ML has no prior.
+
 ## 6. The files
 
 | file | what it is |
@@ -119,7 +134,7 @@ fit$draws                 # posterior draws per crown age
 | `config.sh` | all settings (trial and production), seeds, modules, library |
 | `prior_def.R` | the prior, the window of 10 to 500 tips, the limits of the simulation, the sampling |
 | `install_PBD.sh`, `check_PBD.R`, `check_environment.sh` | installation and tests, run by hand once |
-| `submit_nn.sh` | submits the whole chain; `submit_validation.sh` only validation and report; `status_nn.sh` progress; `cancel_nn.sh` cancels the jobs of the run; `run_local.sh` runs the trial without Slurm |
+| `submit_nn.sh` | submits the whole chain (`trial`, `pilot` or `production`); `submit_validation.sh` only validation and report; `status_nn.sh` progress; `cancel_nn.sh` cancels the jobs of the run; `run_local.sh` runs the trial without Slurm |
 | `nn_sim.sh`, `sim_task.R` | step 1: simulation and summary statistics |
 | `nn_merge.sh`, `merge_stream.R` | step 2: merge into `X.bin`, `Z.bin` (+ `check_brts.rds`: branching times of the check trees) |
 | `nn_train.sh`, `train_mdn.py` | step 3: training of one member (PyTorch) |
@@ -129,6 +144,6 @@ fit$draws                 # posterior draws per crown age
 
 ## 7. What was tested, and what not (2026-11-30, sandbox: R 4.3.3, treestats 1.71.13, PyTorch 2.15 on 2 CPU cores, no Slurm)
 
-Tested: all scripts ran from beginning to end at the trial size with `run_local.sh` (simulation, merge, maximum likelihood, training, model files, R against PyTorch: largest difference of the log density 5e-07, validation, report, results tarball). The package passes `R CMD check` and its tests (among them a tiny trained toy network in `tests/testthat/nn_toy/`).
+Tested: all scripts ran from beginning to end with `run_local.sh` at the trial size and at the pilot size (simulation, merge, maximum likelihood, training, model files, R against PyTorch: largest difference of the log density below 1e-6, validation, report, results tarball). Training that pauses (`--resume`) gives bit-identical weights to training without a pause. Trees regenerated from their stored seeds are identical to the stored ones. `R CMD check` of the package: no errors; the remaining warnings and notes are of the sandbox (locale, the BH package of Ubuntu) or of the existing odeint code (`sprintf` in boost); the tests include tiny trained toy networks (`tests/testthat/nn_toy/`).
 
 Not tested: Slurm itself (dependencies, array jobs), the module names on Habrok and PyTorch 2.7.1, the installation of treestats from CRAN on Habrok, and the production size (memory, run times, 150 passes). The trial on Habrok tests all of these except the size.

@@ -12,8 +12,10 @@ say(s$status == "ok" && s$n_species == 20 && s$n_good == 20 && s$n_incipient == 
 f <- pbd_nn_features(s$tree)
 ref <- c(gamma = -1.0544905070, colless = 3.5263605246, laplace_spectrum_e = 1.6467565939, mntd = 0.5109417462)
 say(length(f) == 69 && all(is.finite(f)), paste(length(f), "summary statistics, all finite"))
-say(max(abs(f[names(ref)] - ref)) < 1e-6 && abs(sum(f) - 114.1061598047) < 1e-5,
-    paste("summary statistics of the test tree as expected (largest difference", signif(max(abs(f[names(ref)] - ref)), 2), "; sum", format(sum(f), digits = 12), ", expected 114.1061598047)"))
+same_stats <- max(abs(f[names(ref)] - ref)) < 1e-6 && abs(sum(f) - 114.1061598047) < 1e-5
+txt <- paste("summary statistics of the test tree (largest difference", signif(max(abs(f[names(ref)] - ref)), 2), "; sum", format(sum(f), digits = 12), ", expected 114.1061598047 with treestats 1.71.13)")
+if (as.character(packageVersion("treestats")) == "1.71.13") say(same_stats, txt) else
+  cat(if (same_stats) "OK     " else "NOTE   ", txt, if (!same_stats) "\n       treestats is another version than in the sandbox: this is fine as long as the whole run (and later PBD_NN) uses the same version", "\n")
 junk <- capture.output(r <- suppressWarnings(pbd_ML(ape::branching.times(s$tree), initparsopt = c(4, 0.4, 2, 0.6), idparsopt = 1:4, exteq = 0, cond = 1, verbose = FALSE)))
 say(isTRUE(r$conv == 0) && is.finite(r$loglik), paste("maximum likelihood runs: loglik", round(r$loglik, 4)))
 if (ok) cat("OK: the package fits these scripts.\n") else { cat("WRONG: see above. Do not submit anything.\n"); quit(status = 1) }
