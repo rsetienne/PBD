@@ -164,22 +164,11 @@ pbd_nn_build_model <- function(dir, type, ref, prior, window, info = list(), fil
   model
 }
 
-# the default file name of a model, and where PBD_NN() looks for it
-pbd_nn_model_file_name <- function(type) paste0("PBD_NN_", type, ".rds")
-pbd_nn_user_dir <- function() if (getRversion() >= "4.0.0") tools::R_user_dir("PBD", "data") else character(0)
-pbd_nn_find_model <- function(type) {
-  dirs <- c(getOption("PBD.model_dir", default = character(0)), pbd_nn_user_dir())
-  for (d in dirs) { f <- file.path(d, pbd_nn_model_file_name(type)); if (file.exists(f)) return(f) }
-  ""
-}
+# the model of PBD_NN(): a model object, a file, or (model = NULL) the newest downloaded model in the folder of pbd_nn_model_dir() (R/pbd_nn_download.R)
 pbd_nn_load_model <- function(model, type) {
   if (is.null(model)) {
     model <- pbd_nn_find_model(type)
-    if (!nzchar(model)) {
-      stop("no trained model for type = '", type, "' was found. Give the model file with model = \"<file>.rds\", or put the file ",
-           pbd_nn_model_file_name(type), " in the folder of options(PBD.model_dir = \"<folder>\") or in ", paste(pbd_nn_user_dir(), collapse = ""),
-           ". The models are made by the training scripts in the folder training/ of the repository.", call. = FALSE)
-    }
+    if (!nzchar(model)) stop(pbd_nn_no_model_message(type), call. = FALSE)
   }
   if (is.character(model)) { if (!file.exists(model)) stop("model file not found: ", model); model <- readRDS(model) }
   if (!inherits(model, "pbd_nn_model")) stop("'model' is not a PBD_NN model (see pbd_nn_build_model)")
@@ -273,8 +262,9 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #'   clade.
 #' @param type \code{"full"} or \code{"equal_b"}.
 #' @param crown_age Crown age in your time unit. Default: the crown age of the tree.
-#' @param model The trained model: a file (.rds) or a model object. Default: the file \code{PBD_NN_<type>.rds} in
-#'   the folder of the option \code{PBD.model_dir} or in \code{tools::R_user_dir("PBD", "data")}.
+#' @param model The trained model: a file (.rds) or a model object. Default: the model that you downloaded with
+#'   \code{\link{pbd_nn_download_model}} (the newest \code{PBD_NN_<type>_v<n>.rds} in the folder of the option \code{PBD.model_dir},
+#'   or else in the user data folder of R, \code{tools::R_user_dir("PBD", "data")}). The trained models are not part of the package.
 #' @param n_draws Number of posterior draws.
 #' @param level Credible level of the intervals.
 #' @param seed Optional seed of the random number generator.
@@ -286,12 +276,20 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #'   the unit of time), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
 #'   (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside}, \code{warnings},
 #'   \code{prior} and \code{type}.
-#' @seealso \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
+#' @details The trained models (about 5 MB each) are not part of the package. Download a model once with
+#'   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. The published models (version 1) were
+#'   trained on 4 million trees per model; their validation and a comparison with maximum likelihood are in the vignette
+#'   \code{vignette("PBD_NN", package = "PBD")}.
+#' @seealso \code{\link{pbd_nn_download_model}}, \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
 #' @examples
 #' \dontrun{
-#' s <- pbd_sim_fast(c(3, 2, 3, 0.3, 0.3), age = 10)
-#' fit <- PBD_NN(s$tree, type = "equal_b", model = "PBD_NN_equal_b.rds")
+#' options(PBD.model_dir = "~/PBD_models")      # a folder of your choice
+#' pbd_nn_download_model("equal_b")              # once
+#' set.seed(1)
+#' s <- pbd_sim_fast(c(0.5, 0.3, 0.5, 0.05, 0.05), age = 10)
+#' fit <- PBD_NN(s$tree, type = "equal_b")
 #' fit
+#' plot(fit)
 #' }
 #' @export PBD_NN
 PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = NULL, n_draws = 10000,
@@ -350,10 +348,38 @@ PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = N
 #' @export
 print.pbd_nn <- function(x, digits = 3, ...) {
   cat("PBD_NN (", x$type, " model): tree with ", x$n_tips, " tips, crown age ", format(x$crown_age, digits = digits), "\n", sep = "")
-  cat("posterior median, mean and ", 100 * x$level, "% interval, per unit of time (rates) and in units of time (durspec_mean):\n", sep = "")
+  cat("posterior median, mean and ", 100 * x$level, "% interval;\nrates per unit of time, durspec_mean (mean duration of speciation) in units of time:\n", sep = "")
   s <- x$summary; s$median_per_crown_age <- NULL
   print(format(s, digits = digits), row.names = FALSE)
   if (x$type == "full") cat("posterior probability that b_i > b_g:", format(x$prob_bi_gt_bg, digits = digits), "\n")
   if (length(x$warnings)) cat("warnings:\n", paste0("  ", x$warnings, collapse = "\n"), "\n", sep = "")
+  invisible(x)
+}
+
+#' @export
+summary.pbd_nn <- function(object, ...) object$summary
+
+#' @param x A \code{pbd_nn} object.
+#' @param which \code{"marginal"} (default): the posterior of each rate (per crown age, log10 scale; histogram) against the prior (dashed line);
+#'   \code{"pairs"}: pairs plot of the posterior draws (log10 of the rates per crown age), which shows trade-offs between rates.
+#' @param ... Further arguments for plotting.
+#' @rdname PBD_NN
+#' @export
+plot.pbd_nn <- function(x, which = c("marginal", "pairs"), ...) {
+  which <- match.arg(which)
+  d <- log10(x$draws); pn <- colnames(d)
+  if (which == "pairs") { graphics::pairs(d, pch = ".", labels = paste("log10", pn), ...); return(invisible(x)) }
+  op <- graphics::par(mfrow = c(1, length(pn)), mar = c(4, 2.5, 2, 0.5)); on.exit(graphics::par(op))
+  pr <- x$prior
+  for (j in seq_along(pn)) {
+    m <- pr$meanlog[j] / log(10); s <- pr$sdlog[j] / log(10)       # the lognormal prior is a normal density on the log10 scale
+    rng <- range(m + c(-3.5, 3.5) * s, stats::quantile(d[, j], c(0.001, 0.999)))
+    xj <- d[, j][d[, j] >= rng[1] & d[, j] <= rng[2]]
+    h <- graphics::hist(xj, breaks = seq(rng[1], rng[2], length.out = 61), plot = FALSE)
+    xx <- seq(rng[1], rng[2], length.out = 200)
+    graphics::plot(h, freq = FALSE, xlim = rng, ylim = c(0, max(h$density, stats::dnorm(m, m, s))), main = pn[j],
+                   xlab = paste("log10", pn[j], "per crown age"), ylab = "", col = "grey70", border = NA, ...)
+    graphics::lines(xx, stats::dnorm(xx, m, s), lty = 2)
+  }
   invisible(x)
 }

@@ -1,6 +1,6 @@
 # Training the PBD_NN networks on Habrok, and the comparison with maximum likelihood
 
-Written 2026-11-30 for PBD 1.7. This folder (`training/` of the PBD repository; not part of the R package: it is in `.Rbuildignore`) holds the scripts that
+Written 2026-11-30 for PBD 1.7 (in PBD 1.7.1 the folder was moved from `training/` to `models/training/`, as in the BDR package). This folder (`models/training/` of the PBD repository; not part of the R package: `models/` is in `.Rbuildignore`) holds the scripts that
 
 1. simulate trees of the protracted birth-death model with `pbd_sim_fast()` (the exact process of `pbd_sim()`, in C++), for two models:
    * **`full`**: 5 rates, `b_g` and `b_i` (speciation initiation of good and of incipient species, independent), `lambda` (completion), `mu_g`, `mu_i`;
@@ -34,7 +34,7 @@ The scripts run inside a checkout of the whole repository on `/scratch` (they wr
 ```
 cd /scratch/$USER
 git clone -b <branch> https://github.com/rsetienne/PBD.git PBD_nn        # or: tar xzf PBD_repo.tar.gz && mv PBD PBD_nn
-cd PBD_nn/training
+cd PBD_nn/models/training
 srun --time=01:00:00 --cpus-per-task=2 --mem=4GB --pty bash             # an interactive node: R packages are compiled
 bash install_PBD.sh          # installs the CRAN packages (DDD, treestats, ...) and PBD from this repository into $HOME/R/PBD_lib_R451; ends with check_PBD.R
 bash check_environment.sh    # the R and PyTorch modules; every line should say OK (the first import of PyTorch can take minutes)
@@ -83,7 +83,7 @@ Expected cost (from the times measured in the sandbox, 2 cores, and from the BDR
 | validation | 20,000 trees x 1,000 posterior draws: below 30 minutes per model |
 | maximum likelihood | 2 starts per tree, 1 to 60 s per fit: roughly 10 to 30 core-hours in total |
 
-So about 350 to 450 core-hours and, with free cores, about one day.
+So about 350 to 450 core-hours and, with free cores, about one day. **Measured in the run of 2026-12-07** (version 1 of the models): about 200 core-hours (simulation 16 to 44 minutes per task, training 1.3 to 2.3 hours per member, maximum likelihood 11 core-hours), and a little over 3 hours from submission to the report; details in `README.md` of this folder.
 
 * A step starts only if the step before it ended without error. Submitting again (`bash submit_nn.sh production`) is safe: finished pool files, the merge, finished members and finished maximum likelihood tasks are skipped. If jobs of the first submission are still in the queue it refuses; `bash cancel_nn.sh` cancels them (finished work stays).
 * A member that has not finished all passes when its job ends (23 h 50 min) **pauses** (exit code 3, `history.json` says `paused`); `status_nn.sh` says so. Then cancel the waiting jobs (`bash cancel_nn.sh`) and run `bash submit_nn.sh production` again: the member continues after its last pass.
@@ -93,7 +93,7 @@ So about 350 to 450 core-hours and, with free cores, about one day.
 
 ## 5. The results
 
-`pbd_nn_production_results.tar.gz` holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/training/pbd_nn_production_results.tar.gz .`.
+`pbd_nn_production_results.tar.gz` holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/models/training/pbd_nn_production_results.tar.gz .`.
 
 The report has
 
@@ -101,15 +101,16 @@ The report has
 2. **the comparison where a likelihood exists** (equal_b trees): errors of ML, of the equal_b network and of the full network (whose `b_g` and `b_i` are both compared with the true `b`), for `b`, `lambda`, `mu_g`, `mu_i` and the mean duration of speciation, on all trees and on the trees where ML converged, by number of tips, and per tree how often the network is closer to the truth than ML; figure `ml_vs_nn_equal_b.pdf`;
 3. the full model's trees (`b_g != b_i`): ML with `b_g = b_i` (misspecified) against the full network for `lambda`, `mu_g`, `mu_i` and the duration of speciation, and which of `b_g`, `b_i` the ML estimate of `b` follows; figure `ml_vs_nn_full.pdf`.
 
-To use a model in R:
+The models of the run of 2026-12-07 are published in the folder `models/` of the repository as `PBD_NN_full_v1.rds` and `PBD_NN_equal_b_v1.rds` (the files `PBD_NN_<type>_production.rds`, renamed); their report is in `results_v1/` (see `README.md` in this folder). To use a model in R:
 
 ```r
 library(PBD)
-fit <- PBD_NN(tree, type = "full", model = "PBD_NN_full_production.rds")      # or type = "equal_b"
+options(PBD.model_dir = "~/PBD_models")   # a folder of your choice
+pbd_nn_download_model("full")             # once; or "equal_b"
+fit <- PBD_NN(tree, type = "full")        # finds the model in that folder
 fit                       # posterior medians, means and 95% intervals per unit of time; mean duration of speciation; P(b_i > b_g)
 fit$draws                 # posterior draws per crown age
-# or put the files, renamed PBD_NN_full.rds and PBD_NN_equal_b.rds, in a folder and set options(PBD.model_dir = "<folder>"):
-#   then PBD_NN(tree, type = "full") finds the model by itself
+# a model file of your own run: PBD_NN(tree, type = "full", model = "PBD_NN_full_production.rds")
 ```
 
 `PBD_NN()` stops for a tree with fewer than 10 or more than 500 tips (the window of the training), and warns when a summary statistic is outside the range of the training trees or when the version of treestats differs from the one of the training (a statistic of treestats that changes would change the input of the network).

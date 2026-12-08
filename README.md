@@ -36,6 +36,19 @@ remotes::install_github("rsetienne/PBD")             # master
 remotes::install_github("rsetienne/PBD@develop")     # development version
 ```
 
+## Neural network estimation (PBD_NN)
+
+`PBD_NN()` estimates the rates of the protracted birth-death model from one tree with a trained neural network, also for the model in which good and incipient species have different speciation-initiation rates. The trained networks are in the folder [`models/`](models) of this repository and are downloaded once from R:
+
+```
+library(PBD)
+options(PBD.model_dir = "~/PBD_models")   # a folder of your choice
+pbd_nn_download_model("full")             # or "equal_b"
+fit <- PBD_NN(tree, type = "full")
+```
+
+See the vignette `vignette("PBD_NN", package = "PBD")`, [`models/README.md`](models/README.md) and, for the training on a cluster, [`models/training/README.md`](models/training/README.md).
+
 ## Using PBD as a package dependency
 
 ### From CRAN

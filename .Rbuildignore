@@ -28,4 +28,4 @@
 ^docs$
 ^pkgdown$
 ^cran-comments\.md$
-^training$
+^models$

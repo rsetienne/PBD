@@ -1,0 +1,7 @@
+# Everything here is used on a Linux cluster and listed with its checksum in MD5SUMS: keep the line endings LF also when the repository is checked
+# out on Windows (otherwise the scripts fail with "$'\r': command not found" and the checksums of the text files differ).
+* text eol=lf
+*.png binary
+*.pdf binary
+*.rds binary
+*.tar.gz binary

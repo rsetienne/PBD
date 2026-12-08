@@ -2,6 +2,7 @@
 % Please edit documentation in R/pbd_nn.R
 \name{PBD_NN}
 \alias{PBD_NN}
+\alias{plot.pbd_nn}
 \title{Neural posterior estimation of the parameters of the protracted birth-death model}
 \usage{
 PBD_NN(
@@ -14,6 +15,8 @@ PBD_NN(
   seed = NULL,
   check = TRUE
 )
+
+\method{plot}{pbd_nn}(x, which = c("marginal", "pairs"), ...)
 }
 \arguments{
 \item{phy}{An ultrametric, binary tree (class \code{phylo}, or a Newick string) with all extant species of the
@@ -23,8 +26,9 @@ clade.}
 
 \item{crown_age}{Crown age in your time unit. Default: the crown age of the tree.}
 
-\item{model}{The trained model: a file (.rds) or a model object. Default: the file \code{PBD_NN_<type>.rds} in
-the folder of the option \code{PBD.model_dir} or in \code{tools::R_user_dir("PBD", "data")}.}
+\item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with
+\code{\link{pbd_nn_download_model}} (the newest \code{PBD_NN_<type>_v<n>.rds} in the folder of the option \code{PBD.model_dir},
+or else in the user data folder of R, \code{tools::R_user_dir("PBD", "data")}). The trained models are not part of the package.}
 
 \item{n_draws}{Number of posterior draws.}
 
@@ -34,11 +38,19 @@ the folder of the option \code{PBD.model_dir} or in \code{tools::R_user_dir("PBD
 
 \item{check}{Warn if the tree is outside what the training covers (number of tips outside the window: an error;
 summary statistics outside the range of the training trees, or an unusual combination of them: a warning).}
+
+\item{x}{A \code{pbd_nn} object.}
+
+\item{which}{\code{"marginal"} (default): the posterior of each rate (per crown age, log10 scale; histogram) against the prior (dashed line);
+\code{"pairs"}: pairs plot of the posterior draws (log10 of the rates per crown age), which shows trade-offs between rates.}
+
+\item{...}{Further arguments for plotting.}
 }
 \value{
 An object of class \code{pbd_nn}: a list with \code{summary} (median, mean and credible interval of every
-  rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}; for the full model also
-  of the ratio b_i / b_g), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
+  rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}, in units of time; for the full
+  model also of the ratio b_i / b_g; the column \code{median_per_crown_age} has the medians with the crown age as
+  the unit of time), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
   (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside}, \code{warnings},
   \code{prior} and \code{type}.
 }
@@ -62,14 +74,23 @@ The prior is lognormal for every rate (independent; see the element \code{prior}
 are restricted to the region that the prior can reach (8 prior standard deviations of ln(rate) around the
 centre); \code{share_outside} is the share of the first draws that fell outside, and a warning is given if it is
 above 1\%.
+
+The trained models (about 5 MB each) are not part of the package. Download a model once with
+  \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. The published models (version 1) were
+  trained on 4 million trees per model; their validation and a comparison with maximum likelihood are in the vignette
+  \code{vignette("PBD_NN", package = "PBD")}.
 }
 \examples{
 \dontrun{
-s <- pbd_sim_fast(c(3, 2, 3, 0.3, 0.3), age = 10)
-fit <- PBD_NN(s$tree, type = "equal_b", model = "PBD_NN_equal_b.rds")
+options(PBD.model_dir = "~/PBD_models")      # a folder of your choice
+pbd_nn_download_model("equal_b")              # once
+set.seed(1)
+s <- pbd_sim_fast(c(0.5, 0.3, 0.5, 0.05, 0.05), age = 10)
+fit <- PBD_NN(s$tree, type = "equal_b")
 fit
+plot(fit)
 }
 }
 \seealso{
-\code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
+\code{\link{pbd_nn_download_model}}, \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
 }

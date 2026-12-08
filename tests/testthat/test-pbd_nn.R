@@ -68,6 +68,10 @@ test_that("PBD_NN runs for both models and gives sensible output", {
     if (type == "full") { expect_true(fit$prob_bi_gt_bg >= 0 && fit$prob_bi_gt_bg <= 1); expect_true("b_i_over_b_g" %in% fit$summary$parameter) }
     out <- utils::capture.output(print(fit))
     expect_true(any(grepl("PBD_NN", out)))
+    expect_identical(summary(fit), fit$summary)
+    f <- tempfile(fileext = ".pdf"); grDevices::pdf(f)
+    expect_silent(plot(fit)); expect_silent(plot(fit, which = "pairs"))
+    grDevices::dev.off(); unlink(f)
     # the same seed gives the same draws
     fit2 <- suppressWarnings(PBD_NN(tr, type = type, model = toy(paste0("PBD_NN_", type, "_toy.rds")), n_draws = 2000, seed = 1))
     expect_equal(fit$draws, fit2$draws)
@@ -85,12 +89,16 @@ test_that("PBD_NN refuses trees outside the window and wrong models", {
   tr <- ape::rcoal(30)
   expect_error(PBD_NN(tr, type = "full", model = toy("PBD_NN_equal_b_toy.rds")), "trained for type")
   expect_error(PBD_NN(tr, type = "full", model = toy("no_such_file.rds")), "not found")
-  op <- options(PBD.model_dir = tempdir()); on.exit(options(op))
-  if (!file.exists(file.path(tempdir(), "PBD_NN_full.rds"))) expect_error(PBD_NN(tr, type = "full"), "no trained model")
-  file.copy(toy("PBD_NN_full_toy.rds"), file.path(tempdir(), "PBD_NN_full.rds"), overwrite = TRUE)
+  d <- tempfile("pbd_models_"); dir.create(d)
+  op <- options(PBD.model_dir = d); on.exit(options(op))
+  expect_error(PBD_NN(tr, type = "full"), "No trained model for type = 'full'")
+  expect_error(PBD_NN(tr, type = "full"), "pbd_nn_download_model", fixed = TRUE)
+  file.copy(toy("PBD_NN_full_toy.rds"), file.path(d, "PBD_NN_full_v1.rds"))           # under the name that pbd_nn_download_model uses
   fit <- suppressWarnings(PBD_NN(tr, type = "full", n_draws = 500, seed = 3))
   expect_s3_class(fit, "pbd_nn")
-  unlink(file.path(tempdir(), "PBD_NN_full.rds"))
+  fit2 <- suppressWarnings(PBD_NN(tr, type = "full", model = toy("PBD_NN_full_toy.rds"), n_draws = 500, seed = 3))
+  expect_identical(fit$draws, fit2$draws)
+  expect_error(PBD_NN(tr, type = "equal_b"), "No trained model for type = 'equal_b'")
 })
 
 test_that("the mean duration of speciation of the draws is that of pbd_durspec_mean", {

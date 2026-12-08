@@ -32,7 +32,8 @@ pbd_sim_fast(
 \item{cond}{\code{"sampled"} or \code{"pbd_sim"} (see Details).}
 
 \item{max_lineages}{The simulation stops (status \code{"too many lineages"})
-as soon as more lineages (good and incipient) are alive.}
+as soon as more lineages (good and incipient) are alive, or more than 25
+times as many lineages have been born (a limit on the memory).}
 
 \item{max_species}{The simulation stops (status \code{"too many species"})
 as soon as more species are alive.}
