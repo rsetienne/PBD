@@ -124,3 +124,39 @@ test_that("compiled code works in a fresh R session (Rcpp is imported)", {
   expect_false(any(grepl("enterRNGScope", out)))
   expect_equal(as.numeric(utils::tail(out, 1)), exp(2), tolerance = 1e-6)
 })
+
+test_that("pbd_durspec_quantile ends for p = 1 and checks p", {
+  for (pars in list(c(0.5, 0.3, 0.1), c(0.2, 5, 1), c(0.5, 0.3, 2), c(1, 1, 0), c(0, 2, 0.5))) {
+    # before 1.7.1 the search for p = 1 (and p close to 1) never ended for some rates
+    expect_equal(pbd_durspec_quantile(pars, 1), Inf)
+    expect_equal(pbd_durspec_quantile(pars, 0), 0)
+    p <- c(0.001, 0.025, 0.5, 0.975, 1 - 1e-12)
+    q <- pbd_durspec_quantile(pars, p)
+    expect_true(all(is.finite(q)) && all(diff(q) > 0))
+    expect_equal(sapply(q, function(x) pbd_durspec_cumdensity(pars, x)), p, tolerance = 1e-10)
+    # the cumulative density is the integral of the density
+    for (tau in c(0.1, 1, 4)) {
+      expect_equal(pbd_durspec_cumdensity(pars, tau),
+                   stats::integrate(function(x) pbd_durspec_density(pars, x), 0, tau, rel.tol = 1e-12)$value,
+                   tolerance = 1e-9)
+    }
+    # and it stays 1 for long durations (before 1.7.1 numerical integration gave 0 there)
+    expect_equal(pbd_durspec_cumdensity(pars, 1e6 * pbd_durspec_mean(pars)), 1)
+  }
+  expect_equal(pbd_durspec_quantile(c(0.5, 0.3, 0.1), 0.5), 1.5262047, tolerance = 1e-7)
+  # instantaneous completion
+  expect_equal(pbd_durspec_quantile(c(0.5, Inf, 0.1), c(0.5, 1)), c(0, 0))
+  expect_equal(pbd_durspec_cumdensity(c(0.5, Inf, 0.1), 2), 1)
+  for (p in list(-0.1, 1.1, NA, NaN, "0.5", numeric(0))) {
+    expect_error(pbd_durspec_quantile(c(0.5, 0.3, 0.1), p), "p must be a probability")
+  }
+})
+
+test_that("PBD_NN checks an explicit crown_age", {
+  tr <- ape::rcoal(30)
+  for (ca in list(0, -1, NA, NA_real_, NaN, Inf, -Inf, c(1, 2), numeric(0), "1", TRUE)) {
+    expect_error(PBD_NN(tr, type = "equal_b", crown_age = ca,
+                        model = testthat::test_path("nn_toy", "PBD_NN_equal_b_toy.rds")),
+                 "crown_age must be one finite, positive number")
+  }
+})

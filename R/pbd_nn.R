@@ -261,7 +261,7 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #' @param phy An ultrametric, binary tree (class \code{phylo}, or a Newick string) with all extant species of the
 #'   clade.
 #' @param type \code{"full"} or \code{"equal_b"}.
-#' @param crown_age Crown age in your time unit. Default: the crown age of the tree.
+#' @param crown_age Crown age in your time unit: one finite, positive number. Default: the crown age of the tree.
 #' @param model The trained model: a file (.rds) or a model object. Default: the model that you downloaded with
 #'   \code{\link{pbd_nn_download_model}} (the newest \code{PBD_NN_<type>_v<n>.rds} in the folder of the option \code{PBD.model_dir},
 #'   or else in the user data folder of R, \code{tools::R_user_dir("PBD", "data")}). The trained models are not part of the package.
@@ -295,6 +295,9 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = NULL, n_draws = 10000,
                    level = 0.95, seed = NULL, check = TRUE) {
   type <- match.arg(type)
+  if (!is.null(crown_age) && (!is.numeric(crown_age) || length(crown_age) != 1L || !is.finite(crown_age) || crown_age <= 0)) {
+    stop("crown_age must be one finite, positive number (the crown age in your time unit), or NULL for the crown age of the tree", call. = FALSE)
+  }
   model <- pbd_nn_load_model(model, type)
   if (!is.null(seed)) set.seed(seed)
   warn <- character(0)

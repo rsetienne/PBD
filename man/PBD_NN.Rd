@@ -24,7 +24,7 @@ clade.}
 
 \item{type}{\code{"full"} or \code{"equal_b"}.}
 
-\item{crown_age}{Crown age in your time unit. Default: the crown age of the tree.}
+\item{crown_age}{Crown age in your time unit: one finite, positive number. Default: the crown age of the tree.}
 
 \item{model}{The trained model: a file (.rds) or a model object. Default: the model that you downloaded with
 \code{\link{pbd_nn_download_model}} (the newest \code{PBD_NN_<type>_v<n>.rds} in the folder of the option \code{PBD.model_dir},
