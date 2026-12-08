@@ -1,6 +1,6 @@
 68232e1d1a612b831dce53171db82243  .gitattributes
 b3ad0d6e5d12168cc60957f8675bf208  .gitignore
-a9e3dd8e04feef35db7014f72453c458  README.md
+e79df85808173a967960bb887d4b6aff  README.md
 7308d2c706159e4fadd01ef6c3c74222  README_HABROK.md
 9934f0ef6d1174ea8d47e7c0b522dfee  cancel_nn.sh
 4adc2273dc4a538171690068cecaa9b0  check_PBD.R
@@ -24,6 +24,8 @@ edf1c28dc3cb9edc563a129dc5677f11  results_v1/check_r_vs_torch_full.log
 6588b5e581454800a6b4046964ac7fe1  results_v1/contents.txt
 fe1cedb6652b9c3d624ea24f8035f047  results_v1/data_summary_equal_b.txt
 dfa63401ac3c46617f8623bd984edf85  results_v1/data_summary_full.txt
+b518e8f49bbdd08dff054c7c7bcd28f6  results_v1/full_network_on_equal_b_trees.csv
+7cce24daf3774fd720c356d15a4c86aa  results_v1/ml_vs_nn_equal_b.csv
 3af6a203d68b8718ee0b1cf09de01ad6  results_v1/ml_vs_nn_equal_b.png
 a03eff34de796d8f42d3a9a35cea3ffd  results_v1/ml_vs_nn_equal_b_errors.csv
 d92b0978ebb16cccb5e6175c39352e17  results_v1/ml_vs_nn_full.png
