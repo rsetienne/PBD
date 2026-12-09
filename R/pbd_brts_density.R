@@ -60,4 +60,5 @@ S = (length(brts) + 1)
 probs = c(1,1,0,0)
 y = deSolve::ode(probs,c(0,brts),pbd_loglik_rhs,c(pars1),rtol = reltol,atol = abstol,method = methode)
 dens = b * y[2:S,2] * (1 - y[2:S,3])
+return(dens)
 }

@@ -14,10 +14,14 @@ la_3 in Etienne & Rosindell R2012) = speciation initiation rate \cr
 speciation completion rate \cr \code{pars[3]} corresponds to mu_2 (= mu_i in
 ER2012) = extinction rate of incipient species \cr}
 
-\item{p}{Quantile (e.g. p = 0.5 gives the median)}
+\item{p}{Probability (or vector of probabilities) between 0 and 1 (e.g.
+p = 0.5 gives the median)}
 }
 \value{
-The quantil of the duration of speciation
+The quantile(s) of the duration of speciation. For \code{p = 1}
+this is \code{Inf} (if the completion rate is finite), and for \code{p = 0}
+it is 0. The quantile is computed exactly by inverting the cumulative
+density of \code{\link{pbd_durspec_cumdensity}}.
 }
 \description{
 pbd_durspec_quantile computes a quantile of the duration of speciation under
@@ -25,6 +29,7 @@ the protracted speciation model for a given set of parameters
 }
 \examples{
  pbd_durspec_quantile(pars = c(0.5,0.3,0.1),0.5)
+ pbd_durspec_quantile(pars = c(0.5,0.3,0.1),c(0.025,0.5,0.975))
 }
 \seealso{
 \code{\link{pbd_durspec_density}}\cr

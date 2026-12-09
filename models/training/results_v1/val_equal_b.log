@@ -1,0 +1,27 @@
+posterior draws for 2000 of 20000 trees
+posterior draws for 4000 of 20000 trees
+posterior draws for 6000 of 20000 trees
+posterior draws for 8000 of 20000 trees
+posterior draws for 10000 of 20000 trees
+posterior draws for 12000 of 20000 trees
+posterior draws for 14000 of 20000 trees
+posterior draws for 16000 of 20000 trees
+posterior draws for 18000 of 20000 trees
+posterior draws for 20000 of 20000 trees
+==  equal_b  training trees 4000000  check trees 20000  posterior time 88.5 s for 20000 x 1000 draws
+ parameter     n MAE_log10 RMSE_log10 bias_log10 rel_width90 cov50 cov80 cov90
+         b 20000    0.0908      0.132   -0.00835       0.191 0.499 0.800 0.899
+    lambda 20000    0.2321      0.328   -0.01224       0.324 0.499 0.802 0.900
+      mu_g 20000    0.5858      0.734    0.01494       0.799 0.499 0.799 0.901
+      mu_i 20000    0.5981      0.749    0.00463       0.816 0.507 0.797 0.898
+   durspec 20000    0.1431      0.231    0.02594          NA 0.497 0.803 0.903
+ cov95
+ 0.949
+ 0.952
+ 0.951
+ 0.948
+ 0.953
+held-out loss -log q(true ln rates): ensemble 3.889  members 3.904 3.901 3.906 3.905 3.903 
+by tips: 10-20 5.295; 21-50 4.446; 51-100 3.687; 101-200 3.034; 201-500 2.193 
+rank chi-square (9 df; 95% limit 16.9): b 14, lambda 19.6, mu_g 5.7, mu_i 21.1, durspec 22.5 
+warning rates: mahal 0.001, outside_range 3e-04, share_outside_above_1pct 0 

@@ -14,11 +14,12 @@ la_3 in Etienne & Rosindell R2012) = speciation initiation rate \cr
 speciation completion rate \cr \code{pars[3]} corresponds to mu_2 (= mu_i in
 ER2012) = extinction rate of incipient species \cr}
 
-\item{tau}{Value of the duration of speciation at which the cumulative
-density must be computed}
+\item{tau}{Value (or vector of values) of the duration of speciation at
+which the cumulative density must be computed}
 }
 \value{
-The cumulative density of the duration of speciation
+The cumulative density of the duration of speciation (the exact
+integral of \code{\link{pbd_durspec_density}} from 0 to \code{tau})
 }
 \description{
 pbd_durspec_cumdensity computes the cumulative density of the duration of

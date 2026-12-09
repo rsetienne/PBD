@@ -1,0 +1,11 @@
+model full: 4000000 training trees + 20000 check trees (4020000 rows); treestats 1.71.13
+draws 16904182, accepted 4020000 (23.8%); rejected: fewer than 10 tips 1803502, more than 500 tips 597406, stopped at 1000 species 10082796, stopped at 200000 lineages 382214, no surviving clade 18264, time limit 0, statistic not finite 0; time 56.3 core-hours
+rates: b_g b_i lambda mu_g mu_i
+mean of ln(rate) in the training trees:
+1.883 1.543 1.002 -1.153 -1.117
+   (prior alone):
+2.303 2.303 1.151 -1.151 -1.151
+sd of ln(rate):
+0.924 0.767 1.731 1.749 1.76
+   (prior alone):
+1.175 1.175 1.762 1.762 1.762

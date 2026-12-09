@@ -123,7 +123,7 @@ pbd_LR = function(
   tol = c(1E-6,1E-6,1E-6),
   maxiter = 2000,
   optimmethod = 'subplex',
-  num_cycles = num_cycles,
+  num_cycles = 1,
   verbose = FALSE
 )
 {
@@ -218,7 +218,7 @@ pbd_LR = function(
       opt[mc] = 1 + min(which(c(outPBD1$loglik,outPBD2$loglik) == maxLLPBD))
     }
     LR = pmax(0,maxLLPBD - outCR$loglik)
-    outff = cbind(1,mc,outCR,outPBD1,outPBD2,LR)
+    outff = cbind(2,mc,outCR,outPBD1,outPBD2,LR) # model 2: trees simulated under PBD
     outff = outff[,-c(5,6,8,13,15,20,22)]
     names(outff) = newnames
     out = rbind(out,outff)

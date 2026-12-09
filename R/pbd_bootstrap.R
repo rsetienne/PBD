@@ -110,11 +110,18 @@ if(plotltt == 1)
 {
     graphics::plot(c(-brts,0),c(soc:(length(brts)+soc-1),length(brts)+soc-1),log = 'y',type = 's',xlab = 'Time',ylab = 'Number of lineages')
 }
-empout = pbd_ML(brts,initparsopt,idparsopt,idparsfix,parsfix,exteq,parsfunc,missnumspec,cond,btorph,soc,methode,n_low,n_up,tol,maxiter)
+empout = pbd_ML(brts = brts,initparsopt = initparsopt,idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
 MLpars = as.numeric(c(empout[1:4]))
-exp_durspec = pbd_durspec_mean(c(MLpars[1],MLpars[3],MLpars[4]))
-median_durspec = pbd_durspec_quantile(c(MLpars[1],MLpars[3],MLpars[4]),0.5)
-empout = cbind(ntips = length(brts) + 1,empout,exp_durspec,median_durspec)
+# durations of speciation only for a successful fit (a failed fit returns -1 for every parameter)
+durspec_mean_median = function(pars)
+{
+  if(any(pars[c(1,3,4)] < 0)) { return(c(NA,NA)) }
+  c(pbd_durspec_mean(c(pars[1],pars[3],pars[4])),pbd_durspec_quantile(c(pars[1],pars[3],pars[4]),0.5))
+}
+ds = durspec_mean_median(MLpars)
+exp_durspec = ds[1]
+median_durspec = ds[2]
+empout = cbind(ntips = length(brts) + soc - 1,empout,exp_durspec,median_durspec)
 simout = NULL
 cat('Bootstrapping ...\n\n')
 trees = list()
@@ -122,13 +129,15 @@ for(i in 1:endmc)
 {
    cat('Simulated data set',i,'out of',endmc,'\n')
    utils::flush.console()
-   simbrts = pbd_sim_cpp(pars = MLpars, age = max(abs(brts)), soc = soc, plotltt = plotltt, methode = methode)
-   trees[[i]] = DDD::brts2phylo(simbrts)
-   simML = pbd_ML(brts = simbrts,initparsopt = MLpars[1:(4-exteq)],idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = 0,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
+   simbrts = pbd_sim_cpp(pars = MLpars, parsf = parsfunc, age = max(abs(brts)), soc = soc, plotltt = plotltt, methode = methode)
+   trees[[i]] = DDD::brts2phylo(simbrts, root = (soc == 1))
+   # the initial values must be those of the optimized parameters (idparsopt), not the first 3 or 4 parameters
+   simML = pbd_ML(brts = simbrts,initparsopt = MLpars[idparsopt],idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = 0,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
    simMLpars = as.numeric(unlist(simML[1:4]))
-   exp_durspec = pbd_durspec_mean(c(simMLpars[1],simMLpars[3],simMLpars[4]))
-   median_durspec = pbd_durspec_quantile(c(simMLpars[1],simMLpars[3],simMLpars[4]),0.5)
-   simout = rbind(simout,cbind(ntips = length(simbrts) + 1,simML,exp_durspec,median_durspec))
+   ds = durspec_mean_median(simMLpars)
+   exp_durspec = ds[1]
+   median_durspec = ds[2]
+   simout = rbind(simout,cbind(ntips = length(simbrts) + soc - 1,simML,exp_durspec,median_durspec))
 }
 return(list(empout,trees,simout))
 }

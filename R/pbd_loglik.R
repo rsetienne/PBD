@@ -18,10 +18,12 @@ logcondfun = function(nn,socsoc,yy)
 #' species
 #'
 #'
-#' @param pars1 Vector of parameters: \cr \cr \code{pars1[1]} corresponds to b
+#' @param pars1 Vector of parameters: \cr \cr
+#' \code{pars1[1]} corresponds to b
 #' (= la_1 in Etienne & Rosindell R2012) = speciation initiation rate \cr
 #' \code{pars1[2]} corresponds to mu_1 (= mu_g in Etienne & Rosindell 2012) =
-#' extinction rate of good species \cr \code{pars1[3]} corresponds to la_1 (=
+#' extinction rate of good species \cr
+#' \code{pars1[3]} corresponds to la_1 (=
 #' la_2 in Etienne & Rosindell 2012) = speciation completion rate \cr
 #' \code{pars1[4]} corresponds to mu_2 (= mu_i in ER2012) = extinction rate of
 #' incipient species \cr When rates depend on time this time dependence should
@@ -30,24 +32,30 @@ logcondfun = function(nn,socsoc,yy)
 #' @param pars1f Vector of functions how the rates depend on time, default
 #' functions are constant functions of the parameters in pars1: \cr \cr
 #' \code{pars1f[1]} corresponds to time-dependence of b (= la_1 in Etienne &
-#' Rosindell R2012) = speciation initiation rate \cr \code{pars1f[2]}
+#' Rosindell R2012) = speciation initiation rate \cr
+#' \code{pars1f[2]}
 #' corresponds to time-dependence of mu_1 (= mu_g in Etienne & Rosindell 2012)
-#' = extinction rate of good species \cr \code{pars1f[3]} corresponds to
+#' = extinction rate of good species \cr
+#' \code{pars1f[3]} corresponds to
 #' tiem-dependence of la_1 (= la_2 in Etienne & Rosindell 2012) = speciation
-#' completion rate \cr \code{pars1f[4]} corresponds to time-dependence of mu_2
+#' completion rate \cr
+#' \code{pars1f[4]} corresponds to time-dependence of mu_2
 #' (= mu_i in ER2012) = extinction rate of incipient species \cr \cr
-#' @param pars2 Vector of model settings: \cr \cr \code{pars2[1]} set the
+#' @param pars2 Vector of model settings: \cr \cr
+#' \code{pars2[1]} sets the
 #' conditioning on non-extinction of the clade (1) or not (0) \cr \cr
 #' \code{pars2[2]} sets whether the likelihood is for the branching times (0)
-#' or the phylogeny (1) \cr \cr \code{pars2[3]} sets whether the first element
+#' or the phylogeny (1) \cr \cr
+#' \code{pars2[3]} sets whether the first element
 #' of the branching times is the stem (1) or the crown (2) age \cr \cr
 #' \code{pars2[4]} sets whether the parameters and likelihood should be shown
-#' on screen (1) or not (0) \cr \cr \code{pars2[5]} sets which method should be
-#' used in the ode-solver. Default is 'lsoda'. See package deSolve for details.
-#' \cr \cr \code{pars2[6]}Sets the lower bound of the number of species on
-#' which conditioning should be done when cond = 2. Set this to 0 when
-#' conditioning should be done on precisely the number of species (default)\cr
-#' \cr \code{pars2[7]}Sets the upper bound of the number of species on which
+#' on screen (1) or not (0) \cr \cr
+#' \code{pars2[5]} sets which method should be used in the ode-solver. Default
+#' is 'lsoda'. See package deSolve for details.\cr \cr
+#' \code{pars2[6]}Sets the lower bound of the number of species on which
+#' conditioning should be done when cond = 2. Set this to 0 when
+#' conditioning should be done on precisely the number of species (default)\cr \cr
+#' \code{pars2[7]}Sets the upper bound of the number of species on which
 #' conditioning should be done when cond = 2. Set this to 0 when conditioning
 #' should be done on precisely the number of species (default)\cr \cr
 #' @param brts A set of branching times of a phylogeny, all positive
@@ -110,7 +118,11 @@ pbd_loglik = function(
     (cond == 1) * soc * log(y[length(brts) + 1,2])
   if(length(brts) > 1)
   {
-    loglik = loglik + sum(log(b) + log(y[2:length(brts),2]) + log(1 - y[2:length(brts),3]))
+    # b was evaluated at all branching times; the nodes are all but the last
+    # (the stem or crown age). Recycling the full vector gave a wrong sum
+    # (and a warning) when b depends on time.
+    bnodes = rep_len(b, length(brts))[1:(length(brts) - 1)]
+    loglik = loglik + sum(log(bnodes) + log(y[2:length(brts),2]) + log(1 - y[2:length(brts),3]))
   }
   if(cond == 2)
   {
@@ -132,8 +144,9 @@ pbd_loglik = function(
     {
       n_u = n_l - 1
       n_l = soc
-      logcond = log(y[length(brts) + 1,2]^(-2) - sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
-      if(logcond == -Inf)
+      # P(N >= n_l)/H^soc = H^(-soc) - sum_{n = soc}^{n_l - 1} P(N = n)/H^soc
+      logcond = log(y[length(brts) + 1,2]^(-soc) - sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
+      if(!is.finite(logcond)) # -Inf, or NaN when rounding makes the difference negative
       {
         cat('Catastrophic cancellation encountered. Trying now with 10000 as upper bound.\n')
         logcond = log(sum(exp(logcondfun((n_u + 1):10000,soc,y[(length(brts) + 1),2]))))

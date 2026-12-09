@@ -6,9 +6,9 @@ master|[![Build Status](https://travis-ci.org/rsetienne/PBD.svg?branch=master)](
 master|[![Build Status](https://travis-ci.org/richelbilderbeek/PBD.svg?branch=master)](https://travis-ci.org/richelbilderbeek/PBD) | [![codecov.io](https://codecov.io/github/richelbilderbeek/PBD/coverage.svg?branch=master)](https://codecov.io/github/richelbilderbeek/PBD?branch=master)
 develop|[![Build Status](https://travis-ci.org/richelbilderbeek/PBD.svg?branch=develop)](https://travis-ci.org/richelbilderbeek/PBD) | [![codecov.io](https://codecov.io/github/richelbilderbeek/PBD/coverage.svg?branch=develop)](https://codecov.io/github/richelbilderbeek/PBD?branch=develop)
 
-[![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/PBD)](https://cran.r-project.org/package=PBD)
-[![](http://cranlogs.r-pkg.org/badges/grand-total/PBD)]( https://CRAN.R-project.org/package=PBD)
-[![](http://cranlogs.r-pkg.org/badges/PBD)](https://CRAN.R-project.org/package=PBD)
+[![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/PBD)](https://cran.r-project.org/package=PBD)
+[![](https://cranlogs.r-pkg.org/badges/grand-total/PBD)]( https://CRAN.R-project.org/package=PBD)
+[![](https://cranlogs.r-pkg.org/badges/PBD)](https://CRAN.R-project.org/package=PBD)
 
 Protracted Birth-Death model in R
 
@@ -29,11 +29,25 @@ install.packages("PBD")
 
 ### From GitHub
 
-Because the PBD package is located in the folder `PBD`, do:
+The package is at the top level of the repository:
 
 ```
-devtools::install_github("rsetienne/PBD/PBD")
+remotes::install_github("rsetienne/PBD")             # master
+remotes::install_github("rsetienne/PBD@develop")     # development version
 ```
+
+## Neural network estimation (PBD_NN)
+
+`PBD_NN()` estimates the rates of the protracted birth-death model from one tree with a trained neural network, also for the model in which good and incipient species have different speciation-initiation rates. The trained networks are in the folder [`models/`](models) of this repository and are downloaded once from R:
+
+```
+library(PBD)
+options(PBD.model_dir = "~/PBD_models")   # a folder of your choice
+pbd_nn_download_model("full")             # or "equal_b"
+fit <- PBD_NN(tree, type = "full")
+```
+
+See the vignette `vignette("PBD_NN", package = "PBD")`, [`models/README.md`](models/README.md) and, for the training on a cluster, [`models/training/README.md`](models/training/README.md).
 
 ## Using PBD as a package dependency
 
@@ -57,9 +71,7 @@ Suggests:
 
 ### From GitHub
 
-Because the PBD package is located in the folder `PBD`, do:
-
 ```
 Remotes:
-  rsetienne/PBD/PBD
+  rsetienne/PBD
 ```
