@@ -1,5 +1,5 @@
 # The log density of the base-R forward pass of PBD against PyTorch, on the 20 test trees of every member of the given model folders.
-#   Rscript check_r_vs_torch.R run/models_full run/models_equal_b
+#   Rscript check_r_vs_torch.R run_v2/models_full run_v2/models_equal_b
 suppressMessages(library(PBD))
 worst <- 0
 for (d in commandArgs(TRUE)) {

@@ -1,7 +1,8 @@
 # Does the installed PBD (and treestats) give what the run needs?  Prints OK or WRONG (and exits with code 1).   Rscript check_PBD.R
 ok <- TRUE; say <- function(good, msg) { cat(if (good) "OK     " else "WRONG  ", msg, "\n"); if (!good) ok <<- FALSE }
 suppressMessages(library(PBD))
-v <- as.character(packageVersion("PBD")); say(package_version(v) >= "1.7", paste("PBD version", v, "(1.7 or later needed)"))
+v <- as.character(packageVersion("PBD")); say(package_version(v) >= "1.8", paste("PBD version", v, "(1.8 or later needed: the simulator of version 2 of the networks)"))
+say(all(c("species_stop", "full_tree") %in% names(formals(pbd_sim_fast))), "pbd_sim_fast() has the arguments of PBD 1.8 (species_stop, full_tree)")
 for (f in c("pbd_sim_fast", "pbd_nn_features", "PBD_NN", "pbd_ML")) say(exists(f, asNamespace("PBD")), paste("function", f))
 for (f in c("pbd_nn_build_model", "pbd_nn_posterior", "pbd_nn_logp", "pbd_nn_read_member", "pbd_nn_lognormal_prior")) say(exists(f, asNamespace("PBD")), paste("internal function", f))
 say(requireNamespace("treestats", quietly = TRUE), paste("treestats", if (requireNamespace("treestats", quietly = TRUE)) as.character(packageVersion("treestats")) else "MISSING"))

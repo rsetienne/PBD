@@ -59,7 +59,7 @@ tab <- function(idx) data.frame(parameter = ext, n = length(idx), MAE_log10 = co
                                 rel_width90 = colMeans(width[idx, , drop = FALSE] / prior_w[idx, , drop = FALSE]),
                                 cov50 = cv(idx, 1), cov80 = cv(idx, 2), cov90 = cv(idx, 3), cov95 = cv(idx, 4), row.names = NULL)
 res$overall <- tab(seq_len(nc)); res$loss <- mean(nll); res$loss_members <- nll_members
-tb <- cut(S, c(9, 20, 50, 100, 200, 500), labels = c("10-20", "21-50", "51-100", "101-200", "201-500"))
+tb <- cut(S, c(9, 20, 50, 100, 200, 500, 1000), labels = c("10-20", "21-50", "51-100", "101-200", "201-500", "501-1000"))
 res$by_tips <- do.call(rbind, lapply(levels(tb), function(k) if (any(tb == k)) cbind(group = k, tab(which(tb == k))))); res$loss_by_tips <- tapply(nll, tb, mean); res$n_by_tips <- table(tb)
 res$rank_hist <- sapply(1:K, function(j) tabulate(pmin(10, floor(rk[, j] / (nd + 1) * 10) + 1), 10)); colnames(res$rank_hist) <- ext
 res$rank_chisq <- apply(res$rank_hist, 2, function(h) sum((h - sum(h) / 10)^2 / (sum(h) / 10)))

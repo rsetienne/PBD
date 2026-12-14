@@ -2,8 +2,8 @@
 # Submits the whole PBD_NN chain for both models, with job dependencies:
 #   simulation (array) -> merge -> training (array of members) -> validation ---------\
 #                               \-> maximum likelihood on check trees (array) ---------> report (+ one results tarball)
-#   bash submit_nn.sh trial          tiny sizes, folder trial/ (run this first and look at the result)
-#   bash submit_nn.sh production     the real run, folder run/
+#   bash submit_nn.sh trial          tiny sizes, folder trial_v2/ (run this first and look at the result)
+#   bash submit_nn.sh production     the real run, folder run_v2/
 # Run it from this folder, which must be on /scratch.  A step starts only if the step before it finished without error (afterok); the report also starts
 # when some maximum likelihood tasks failed (afterany) and reports what is there.  Submitting again after a failure (or after a member paused at the time
 # limit of its job) is safe: finished pool files, merges, members and maximum likelihood tasks are skipped, and a paused member continues.

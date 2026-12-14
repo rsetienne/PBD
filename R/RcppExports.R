@@ -8,7 +8,7 @@ pbd_integrate_odeint <- function(ry, times, pars, atol, rtol, stepper) {
     .Call('_PBD_pbd_integrate_odeint', PACKAGE = 'PBD', ry, times, pars, atol, rtol, stepper)
 }
 
-pbd_sim_fast_cpp <- function(pars, age, cond, sampling, max_lineages, max_species, maxtries, time_limit, return_L) {
-    .Call('_PBD_pbd_sim_fast_cpp', PACKAGE = 'PBD', pars, age, cond, sampling, max_lineages, max_species, maxtries, time_limit, return_L)
+pbd_sim_fast_cpp <- function(pars, age, cond, sampling, max_lineages, max_species, species_stop, maxtries, time_limit, full, max_full, return_L, full_tree, audit = FALSE, early_reject = TRUE, early_n0 = as.numeric( c(1e4, 1e3))) {
+    .Call('_PBD_pbd_sim_fast_cpp', PACKAGE = 'PBD', pars, age, cond, sampling, max_lineages, max_species, species_stop, maxtries, time_limit, full, max_full, return_L, full_tree, audit, early_reject, early_n0)
 }
 

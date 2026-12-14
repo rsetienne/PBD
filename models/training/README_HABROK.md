@@ -1,6 +1,6 @@
 # Training the PBD_NN networks on Habrok, and the comparison with maximum likelihood
 
-Written 2026-11-30 for PBD 1.7 (in PBD 1.7.1 the folder was moved from `training/` to `models/training/`, as in the BDR package). This folder (`models/training/` of the PBD repository; not part of the R package: `models/` is in `.Rbuildignore`) holds the scripts that
+Written 2026-11-30 for PBD 1.7 (in PBD 1.7.1 the folder was moved from `training/` to `models/training/`, as in the BDR package); **updated 2026-12-14 for PBD 1.8 and version 2 of the networks**: a wider prior, trees of 10 to 1,000 tips, 20 million training trees per model and the new simulator (see `README.md`, section 1). Version 1 was made with the scripts of the commit `7f4fbde`. This folder (`models/training/` of the PBD repository; not part of the R package: `models/` is in `.Rbuildignore`) holds the scripts that
 
 1. simulate trees of the protracted birth-death model with `pbd_sim_fast()` (the exact process of `pbd_sim()`, in C++), for two models:
    * **`full`**: 5 rates, `b_g` and `b_i` (speciation initiation of good and of incipient species, independent), `lambda` (completion), `mu_g`, `mu_i`;
@@ -17,13 +17,13 @@ Everything is started with one command (`bash submit_nn.sh production`), after a
 
 All settings are in `config.sh` (sizes, times, seeds) and `prior_def.R` (prior and window). Every rate is per crown age (the trees are simulated with crown age 1; `PBD_NN()` scales the user's tree to crown age 1 and converts the rates back). Each rate has a lognormal prior, independent of the others, with the central 95% interval
 
-| rate | 95% interval of the prior (per crown age) |
-|---|---|
-| `b_g`, `b_i` (full) or `b` (equal_b) | 1 to 100 |
-| `lambda` | 0.1 to 100 |
-| `mu_g`, `mu_i` | 0.01 to 10 |
+| rate | 95% interval of the prior (per crown age), version 2 | version 1 |
+|---|---|---|
+| `b_g`, `b_i` (full) or `b` (equal_b) | 0.1 to 100 | 1 to 100 |
+| `lambda` | 0.001 to 100 | 0.1 to 100 |
+| `mu_g`, `mu_i` | 0.01 to 10 | 0.01 to 10 |
 
-The process starts at the crown with a good species and an incipient daughter of it (as `pbd_sim()`). Every extant species is represented by one **random** extant member (`SAMPLING` in `prior_def.R`); a tree is kept only if both crown lineages have a representative (so the root is the crown) and if it has **10 to 500 tips**. A simulation is stopped when more than 1,000 species or 200,000 lineages are alive (checked: such draws do not end in the window). The seed of every tree is stored, so every tree can be regenerated (`set.seed(seed)`, the prior draw, `pbd_sim_fast()`).
+The process starts at the crown with a good species and an incipient daughter of it (as `pbd_sim()`). Every extant species is represented by one **random** extant member (`SAMPLING` in `prior_def.R`); a tree is kept only if both crown lineages have a representative (so the root is the crown) and if it has **10 to 1,000 tips** (version 1: 10 to 500). The number of lineages is not limited: `pbd_sim_fast()` of PBD 1.8 keeps only the living lineages and their ancestors. To save time a crown lineage is not simulated further once it has more than 2,000 species, or once it is bound to found more than 3,000; whether the conditioning would have repeated the attempt is decided exactly, so these stops do not change which trees are accepted. Only an emergency brake (more than 30 million living lineages, about 2 GB, or more than 300 s for one draw) gives draws up: in the sandbox about 0.07% of the draws, all with `b_i` (or `b`) between 16 and 27 and, but for one (0.005), `lambda` below 0.0013 per crown age, some of which would have given a tree of the window (`README.md`, section 1). The seed of every tree is stored, so every tree can be regenerated (`set.seed(seed)`, the prior draw, `pbd_sim_fast()`), and so are the seed and rates of every draw given up.
 
 `pbd_sim_fast()` was checked against `pbd_sim()`: for 299 random settings the tree of the chosen representatives is identical (topology and branch lengths) to the tree that `pbd_sim()`'s own code makes of the same lineages, and for 4 parameter sets the distributions (number of species, lineages, tree length, share of trees that lose the crown) agree (500 + 500 simulations each, Kolmogorov-Smirnov p > 0.19).
 
@@ -49,20 +49,21 @@ exit
 ## 3. A small run first (about 15 minutes)
 
 ```
-bash submit_nn.sh trial      # the whole chain with tiny sizes: 3,000 training trees per model, 3 passes, 1 member, 6 + 4 maximum likelihood fits
+bash submit_nn.sh trial      # the whole chain with tiny sizes: 3,000 training trees per model, 3 passes, 1 member, 6 + 4 maximum likelihood fits (folder trial_v2/)
 bash status_nn.sh trial      # how far it is; also: squeue --me
 ```
 
 When `status_nn.sh trial` says `report: done`, look at
 
-* `trial/check_r_vs_torch_full.log` and `..._equal_b.log`: the log density of R and of PyTorch must agree (difference below 1e-4; on the sandbox 5e-07);
-* `trial/val_full.log`, `trial/val_equal_b.log`: tables of the validation (a trial network is not a good network: coverage and errors are only a test of the scripts);
-* `trial/report/report.md`: the report, with the maximum likelihood comparison;
+* `trial_v2/check_r_vs_torch_full.log` and `..._equal_b.log`: the log density of R and of PyTorch must agree (difference below 1e-4; on the sandbox 5e-07);
+* `trial_v2/data_full/data_summary.txt` and `trial_v2/data_equal_b/data_summary.txt`: about 20% (full) and 16% (equal_b) of the draws accepted, a few draws given up at the emergency brake, and the bound of the early rejection failed 0 times;
+* `trial_v2/val_full.log`, `trial_v2/val_equal_b.log`: tables of the validation (a trial network is not a good network: coverage and errors are only a test of the scripts);
+* `trial_v2/report/report.md`: the report, with the maximum likelihood comparison;
 * `logs/`: the log of every job (`nn_sim_...`, `nn_merge_...`, `nn_train_...`, `nn_val_...`, `nn_ml_...`, `nn_report_...`).
 
 In the sandbox where the scripts were written (no Slurm; `run_local.sh` runs the same scripts one after the other) the trial took about 20 minutes on 2 cores.
 
-Optionally, a medium test: `bash submit_nn.sh pilot` (folder `pilot/`: 40,000 training trees per model, 3 members of 40 passes, 300 maximum likelihood fits; about 3 core-hours of simulation and 1 of maximum likelihood). Section 5 shows what it gave in the sandbox.
+Optionally, a medium test: `bash submit_nn.sh pilot` (folder `pilot_v2/`: 40,000 training trees per model, 3 members of 40 passes, 300 maximum likelihood fits; about 3 core-hours of simulation and 1 of maximum likelihood). Section 5 shows what it gave in the sandbox.
 
 ## 4. The real run
 
@@ -71,29 +72,30 @@ bash submit_nn.sh production
 bash status_nn.sh production       # again and again
 ```
 
-It submits, for each model: 101 simulation tasks (tasks 0 to 99: 40,000 training trees each, **4 million per model**; task 100: 20,000 check trees with their branching times), the merge, 5 training jobs (4 cores, 150 passes), the validation, and the maximum likelihood array (2,000 trees of `equal_b` in 100 jobs, 1,000 of `full` in 50 jobs, which start right after the merge and run next to the training); at the end one report job that also collects everything into `pbd_nn_production_results.tar.gz`.
+It submits, for each model: 401 simulation tasks (tasks 0 to 399: 50,000 training trees each, **20 million per model**; task 400: 20,000 check trees with their branching times; at most `SIM_THROTTLE` = 150 tasks of a model run at the same time), the merge, 5 training jobs (8 cores, 40 passes), the validation, and the maximum likelihood array (2,000 trees of `equal_b` in 100 jobs, 1,000 of `full` in 50 jobs, which start right after the merge and run next to the training); at the end one report job that also collects everything into `pbd_nn_v2_production_results.tar.gz`. The run writes into the folder `run_v2/` (version 1 is in `run/`, which is not touched). An array of 401 tasks must be allowed: `scontrol show config | grep MaxArraySize` (it must be more than 401).
 
-Expected cost (from the times measured in the sandbox, 2 cores, and from the BDR run for the training):
+Expected cost (measured in the sandbox, 2 cores, with the settings of version 2; version 1 ran 2.8 times faster on Habrok than measured in the sandbox, so the hours below are probably too high):
 
 | step | time |
 |---|---|
-| simulation | about 0.14 s per accepted tree (95% of it the treestats statistics; 0.9 s for a tree of 500 tips): 1.5 to 2 h per task, about 160 core-hours per model |
-| merge | a few minutes, below 8 GB |
-| training | about 40 to 70 s per pass of 4 million trees on 4 cores: 2 to 3 h per member; 10 members |
-| validation | 20,000 trees x 1,000 posterior draws: below 30 minutes per model |
+| simulation | about 0.27 s (full) and 0.25 s (equal_b) per accepted tree in the sandbox, of which 0.13 s the treestats statistics (1.1 s for a tree of 501 to 1,000 tips): 3.5 to 4 h per task in the sandbox, perhaps 1.5 to 3 h on Habrok; about 1,500 and 1,400 core-hours per model in the sandbox; up to 2 GB per task |
+| merge | below an hour, 24 GB |
+| training | 20 million trees: expect 4 to 7 minutes per pass on 8 cores, 3 to 5 hours per member (40 passes); 10 members; 32 GB each |
+| validation | 20,000 trees x 1,000 posterior draws: below an hour per model |
 | maximum likelihood | 2 starts per tree, 1 to 60 s per fit: roughly 10 to 30 core-hours in total |
 
-So about 350 to 450 core-hours and, with free cores, about one day. **Measured in the run of 2026-12-07** (version 1 of the models): about 200 core-hours (simulation 16 to 44 minutes per task, training 1.3 to 2.3 hours per member, maximum likelihood 11 core-hours), and a little over 3 hours from submission to the report; details in `README.md` of this folder.
+So, from the sandbox times, up to about 3,000 core-hours (likely 1,000 to 2,000 on Habrok), nearly all of it simulation. **Measured in the run of 2026-12-07** (version 1 of the models: 4 million trees of 10 to 500 tips per model): about 200 core-hours (simulation 16 to 44 minutes per task, training 1.3 to 2.3 hours per member, maximum likelihood 11 core-hours), and a little over 3 hours from submission to the report; details in `README.md` of this folder.
 
 * A step starts only if the step before it ended without error. Submitting again (`bash submit_nn.sh production`) is safe: finished pool files, the merge, finished members and finished maximum likelihood tasks are skipped. If jobs of the first submission are still in the queue it refuses; `bash cancel_nn.sh` cancels them (finished work stays).
 * A member that has not finished all passes when its job ends (23 h 50 min) **pauses** (exit code 3, `history.json` says `paused`); `status_nn.sh` says so. Then cancel the waiting jobs (`bash cancel_nn.sh`) and run `bash submit_nn.sh production` again: the member continues after its last pass.
 * If only the validation or the report failed (or after correcting one of their scripts): `bash submit_validation.sh production`.
 * To make the training set larger: `N_TASKS` and `N_PER_TASK` in `config.sh` (each task needs its own seeds: base + task x 1,000,000; the largest seed must stay below 2,147,483,647).
-* Do not start the production run in a folder that already holds one (the folder `run/` would be reused).
+* Do not start the production run in a folder that already holds one (the folder `run_v2/` would be reused).
+* A simulation task that ends with `Out Of Memory` or `TIMEOUT`: submitting again redoes only the missing tasks (with the same seeds, so the same trees). If it happens to the same task again, raise `MEM_SIM` or `T_SIM` in `config.sh`.
 
 ## 5. The results
 
-`pbd_nn_production_results.tar.gz` holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/models/training/pbd_nn_production_results.tar.gz .`.
+`pbd_nn_v2_production_results.tar.gz` (version 1: `pbd_nn_production_results.tar.gz`) holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/models/training/pbd_nn_v2_production_results.tar.gz .`. The data folders `run_v2/data_<model>/` also hold `bad_draws.rds` (seed, rates and reason of every draw that was given up) and `data_summary.txt` (counts, among them the early stops; the line on the early rejection must say that its bound failed 0 times).
 
 The report has
 
@@ -113,9 +115,9 @@ fit$draws                 # posterior draws per crown age
 # a model file of your own run: PBD_NN(tree, type = "full", model = "PBD_NN_full_production.rds")
 ```
 
-`PBD_NN()` stops for a tree with fewer than 10 or more than 500 tips (the window of the training), and warns when a summary statistic is outside the range of the training trees or when the version of treestats differs from the one of the training (a statistic of treestats that changes would change the input of the network).
+`PBD_NN()` stops for a tree outside the window of the training (version 1: 10 to 500 tips; version 2: 10 to 1,000), and warns when a summary statistic is outside the range of the training trees or when the version of treestats differs from the one of the training (a statistic of treestats that changes would change the input of the network).
 
-### What the pilot gave (sandbox, 2026-11-30: 40,000 training trees per model, 3 members, 40 passes, 2,000 check trees per model)
+### What the pilot gave (sandbox, 2026-11-30, with the prior and window of version 1: 40,000 training trees per model, 3 members, 40 passes, 2,000 check trees per model)
 
 These numbers are from a small training set; the production run should be better, but they show what to expect. Errors are on the log10 scale of the rates per crown age (posterior median for the networks).
 
@@ -133,7 +135,7 @@ Two caveats for the comparison: the trees have one **random** representative per
 | file | what it is |
 |---|---|
 | `config.sh` | all settings (trial and production), seeds, modules, library |
-| `prior_def.R` | the prior, the window of 10 to 500 tips, the limits of the simulation, the sampling |
+| `prior_def.R` | the prior, the window of 10 to 1,000 tips, the limits of the simulation, the sampling |
 | `install_PBD.sh`, `check_PBD.R`, `check_environment.sh` | installation and tests, run by hand once |
 | `submit_nn.sh` | submits the whole chain (`trial`, `pilot` or `production`); `submit_validation.sh` only validation and report; `status_nn.sh` progress; `cancel_nn.sh` cancels the jobs of the run; `run_local.sh` runs the trial without Slurm |
 | `nn_sim.sh`, `sim_task.R` | step 1: simulation and summary statistics |
@@ -147,4 +149,6 @@ Two caveats for the comparison: the trees have one **random** representative per
 
 Tested: all scripts ran from beginning to end with `run_local.sh` at the trial size and at the pilot size (simulation, merge, maximum likelihood, training, model files, R against PyTorch: largest difference of the log density below 1e-6, validation, report, results tarball). Training that pauses (`--resume`) gives bit-identical weights to training without a pause. Trees regenerated from their stored seeds are identical to the stored ones. `R CMD check` of the package: no errors; the remaining warnings and notes are of the sandbox (locale, the BH package of Ubuntu) or of the existing odeint code (`sprintf` in boost); the tests include tiny trained toy networks (`tests/testthat/nn_toy/`).
 
-Not tested: Slurm itself (dependencies, array jobs), the module names on Habrok and PyTorch 2.7.1, the installation of treestats from CRAN on Habrok, and the production size (memory, run times, 150 passes). The trial on Habrok tests all of these except the size.
+Not tested: Slurm itself (dependencies, array jobs), the module names on Habrok and PyTorch 2.7.1, the installation of treestats from CRAN on Habrok, and the production size (memory, run times, 150 passes). The trial on Habrok tests all of these except the size. (Since then all of it ran on Habrok: version 1, 2026-12-07.)
+
+**Version 2 (2026-12-14, same sandbox, PBD 1.8).** The whole chain ran with `run_local.sh` at the trial size with the settings of version 2 (folder `trial_v2/`: 17,850 draws of the full model and 21,170 of the equal_b model gave the 3,500 trees each, 19.6% and 16.5%; 13 and 14 draws were given up at the emergency brake; the bound of the early rejection never failed; R against PyTorch 4.5e-07 and 4.0e-07; validation, maximum likelihood and report with the tip class 501 to 1,000; 0.3 core-hours per model for 3,500 trees, i.e. 0.31 s per tree). The new `pbd_sim_fast()` was checked as described in `README.md` (section 1) and `NEWS.md`: the same trees as PBD 1.7 for the same seeds without the new early stops, the same distribution of trees with and without the early stops and the early rejection, and every stopped crown lineage simulated to the end instead ended with too many species. Not tested: the production size of version 2 (401 tasks per model, 20 million trees in the merge and in training, 32 GB, 8 cores, 40 passes).

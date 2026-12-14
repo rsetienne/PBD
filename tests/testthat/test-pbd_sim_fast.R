@@ -64,3 +64,84 @@ test_that("pbd_sim_fast reproduces a fixed tree for a fixed seed", {
   expect_equal(s$n_incipient, 46)
   expect_equal(sum(s$tree$edge.length), 10.185381997799, tolerance = 1e-10)
 })
+
+test_that("pbd_sim_fast gives the same tree with and without the full tree, and the full tree agrees with it", {
+  set.seed(5)
+  n <- 0
+  for (r in 1:40) {
+    p <- c(stats::runif(1, 0.5, 4), stats::runif(1, 0.1, 5), stats::runif(1, 0.5, 4), stats::runif(1, 0, 1.5), stats::runif(1, 0, 1.5))
+    smp <- sample(c("random", "oldest", "youngest"), 1); cnd <- sample(c("sampled", "pbd_sim"), 1)
+    set.seed(r); a <- pbd_sim_fast(p, 1.5, smp, cnd, max_lineages = 2e4); u1 <- stats::runif(1)
+    set.seed(r); b <- pbd_sim_fast(p, 1.5, smp, cnd, max_lineages = 2e4, full_tree = TRUE, return_L = TRUE); u2 <- stats::runif(1)
+    expect_identical(a$status, b$status)
+    expect_identical(u1, u2)                                   # the same random numbers were used
+    if (a$status != "ok") next
+    expect_identical(a$tree, b$tree)
+    expect_identical(a$tip_lineage, b$tip_lineage)
+    expect_lte(a$n_stored, 2 * (a$n_good + a$n_incipient))      # only living lineages and their branching ancestors are kept
+    L <- b$L; ft <- b$full_tree
+    expect_s3_class(ft, "simmap")
+    expect_equal(length(ft$tip.label), nrow(L))
+    expect_equal(sum(ft$mapped.edge), sum(ft$edge.length))
+    # every lineage ends at its extinction or at the present
+    lin <- as.integer(sub(".*-", "", ft$tip.label))
+    depth <- ape::node.depth.edgelength(ft)[seq_along(lin)] + ft$root.edge
+    expect_lt(max(abs(depth - ifelse(L[lin, "extinction"] < 0, 1.5, L[lin, "extinction"]))), 1e-8)
+    # the incipient part of every tip edge ends at the completion of its lineage
+    tipe <- match(seq_along(lin), ft$edge[, 2])
+    comp <- L[lin, "completion"]
+    gpart <- ft$mapped.edge[tipe, "g"]
+    expect_lt(max(abs(gpart - ifelse(comp < 0, 0, pmax(0, pmin(depth - pmax(comp, depth - ft$edge.length[tipe]), ft$edge.length[tipe]))))), 1e-8)
+    # the full tree cut down to the representatives is the sampled tree
+    keep <- paste0("S", L[a$tip_lineage, "species"], "-", L[a$tip_lineage, "species"], "-", a$tip_lineage)
+    if (length(keep) >= 2) {
+      tr <- a$tree; tr$tip.label <- keep
+      expect_lt(max(abs(ape::cophenetic.phylo(ape::keep.tip(ft, keep))[keep, keep] - ape::cophenetic.phylo(tr)[keep, keep])), 1e-8)
+    }
+    n <- n + 1
+  }
+  expect_gt(n, 20)
+  # memory: lineages that died without living descendants are not kept
+  set.seed(1)
+  s <- pbd_sim_fast(c(6, 0.5, 6, 5.5, 5.5), age = 3, return_L = TRUE)
+  set.seed(1)
+  s2 <- pbd_sim_fast(c(6, 0.5, 6, 5.5, 5.5), age = 3)
+  expect_equal(s$status, "ok")
+  expect_gt(nrow(s$L), 5 * s2$n_stored)
+  expect_error(pbd_sim_fast(c(3, 1, 3, 0.5, 0.5), age = 3, full_tree = TRUE, max_full = 100), "max_full")
+})
+
+test_that("the early stop of pbd_sim_fast for too many species does not change the distribution of the accepted trees", {
+  # without extinction a crown lineage with more than max_species species ends with more than max_species species, so the
+  # early stop at species_stop = max_species is allowed; it often stops attempts that the conditioning would repeat
+  one <- function(seed, p, smp, stopat) {
+    set.seed(seed)
+    s <- pbd_sim_fast(p, 1.2, sampling = smp, max_species = 4, species_stop = stopat)
+    c(ok = s$status == "ok", tips = if (s$status == "ok") s$n_species else NA, br = s$big_retries)
+  }
+  for (smp in c("random", "youngest")) {
+    p <- c(0.5, 0.3, 4, 0, 0)
+    A <- t(sapply(1:3000, one, p = p, smp = smp, stopat = Inf))
+    B <- t(sapply(3001:6000, one, p = p, smp = smp, stopat = 4))
+    expect_gt(sum(B[, "br"] > 0), 300)                                       # the decision was needed often
+    expect_gt(stats::prop.test(c(sum(A[, "ok"]), sum(B[, "ok"])), c(3000, 3000))$p.value, 0.001)
+    expect_gt(suppressWarnings(stats::ks.test(A[A[, "ok"] == 1, "tips"], B[B[, "ok"] == 1, "tips"])$p.value), 0.001)
+    expect_lt(sum(B[, "ok"] & B[, "br"] == 0), 0.8 * sum(B[, "ok"]))      # a naive stop would lose many accepted trees
+  }
+})
+
+test_that("the early rejection of pbd_sim_fast does not change the distribution of the trees", {
+  # small thresholds (100 members of species 1 on side 2, 20 expected survivors) so that it acts in a third of the draws
+  one <- function(seed, early) {
+    set.seed(seed)
+    s <- PBD:::pbd_sim_fast_cpp(c(0.2, 0.15, 5, 0.3, 0.3), 1.3, 0L, 0L, Inf, Inf, Inf, 1e5, 0, FALSE, 2e6, FALSE, FALSE, FALSE, early, c(100, 20))
+    c(tips = s$tree$n_tips, len = sum(s$tree$edge.length), rej = s$early_rejects, viol = s$early_violations)
+  }
+  A <- t(sapply(1:3000, one, early = FALSE))
+  B <- t(sapply(3001:6000, one, early = TRUE))
+  expect_gt(sum(B[, "rej"] > 0), 600)
+  expect_equal(sum(B[, "viol"]), 0)
+  expect_equal(sum(A[, "rej"]), 0)
+  expect_gt(suppressWarnings(stats::ks.test(A[, "tips"], B[, "tips"])$p.value), 0.001)
+  expect_gt(suppressWarnings(stats::ks.test(A[, "len"], B[, "len"])$p.value), 0.001)
+})

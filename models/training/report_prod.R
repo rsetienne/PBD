@@ -111,7 +111,7 @@ if (!is.null(ml_e) && !is.null(val$equal_b)) {
   add(paste0("Share of the trees (where ML gave an estimate) on which the equal_b network is closer to the truth than ML: ", paste(pn, round(closer, 3), collapse = ", "), "."), "")
   if (exists("full_on_equal")) add(paste0("The full network on these trees (true b_g = b_i): the 90% interval of b_g contains the true b in ", round(100 * mean(full_on_equal$cov90_bg), 1),
                                           "% of the trees, that of b_i in ", round(100 * mean(full_on_equal$cov90_bi), 1), "%; median of log10(b_i / b_g) ", round(stats::median(full_on_equal$log10_ratio), 3), "."), "")
-  tb <- cut(ml_e$tips, c(9, 20, 50, 100, 200, 500), labels = c("10-20", "21-50", "51-100", "101-200", "201-500"))
+  tb <- cut(ml_e$tips, c(9, 20, 50, 100, 200, 500, 1000), labels = c("10-20", "21-50", "51-100", "101-200", "201-500", "501-1000"))
   bytips <- do.call(rbind, lapply(levels(tb), function(g) { i <- which(tb == g & got_ml); if (!length(i)) return(NULL)
     e <- sapply(pn, function(p) c(ML = mean(abs(ml[i, match(p, pn)] - truth[i, p]), na.rm = TRUE), NN = mean(abs(nn_e[i, p] - truth[i, p]))))
     data.frame(tips = g, n = length(i), t(stats::setNames(as.vector(e), paste(rep(pn, each = 2), c("ML", "NN"))))) }))
