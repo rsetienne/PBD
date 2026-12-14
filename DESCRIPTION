@@ -64,4 +64,4 @@ Encoding: UTF-8
 VignetteBuilder: knitr
 URL: https://github.com/rsetienne/PBD
 BugReports: https://github.com/rsetienne/PBD/issues
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.2
