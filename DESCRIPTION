@@ -25,7 +25,7 @@ Suggests:
     knitr,
     rmarkdown,
     testthat,
-    treestats (>= 1.70)
+    treestats (>= 1.71.13)
 Authors@R: c(
     person(given = "Rampal S.",
            family = "Etienne",

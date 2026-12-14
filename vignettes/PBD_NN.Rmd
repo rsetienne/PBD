@@ -22,7 +22,7 @@ library(PBD)
 # simulated trees) or that need the trained neural networks, which are not part of the package. They were made by the function calls shown
 # below, with the script in the folder 'extdata' of the package (last section).
 stored <- readRDS(system.file("extdata", "PBD_vignette_results.rds", package = "PBD"))
-has_ts <- requireNamespace("treestats", quietly = TRUE)
+has_ts <- requireNamespace("treestats", quietly = TRUE) && utils::packageVersion("treestats") >= "1.71.13"   # the statistics of the networks
 fmt <- function(x, d = 3) formatC(signif(x, d), digits = d, format = "g")
 pct <- function(x) paste0(round(100 * x), "%")
 med <- function(fit, p) fit$summary$median[fit$summary$parameter == p]

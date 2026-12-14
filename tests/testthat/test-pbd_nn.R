@@ -3,7 +3,7 @@ context("PBD_NN")
 toy <- function(f) testthat::test_path("nn_toy", f)
 
 test_that("the summary statistics: names, scale and rotation invariance", {
-  skip_if_not_installed("treestats")
+  skip_if_not_installed("treestats", minimum_version = "1.71.13")
   set.seed(1)
   s <- pbd_sim_fast(c(3, 2, 3, 0.3, 0.3), age = 1)
   f <- pbd_nn_features(s$tree)
@@ -47,7 +47,7 @@ test_that("the posterior draws of the mixture have the density that the network 
 })
 
 test_that("PBD_NN runs for both models and gives sensible output", {
-  skip_if_not_installed("treestats")
+  skip_if_not_installed("treestats", minimum_version = "1.71.13")
   set.seed(2)
   repeat { s <- pbd_sim_fast(c(4, 2, 4, 0.3, 0.3), age = 1); if (s$status == "ok" && s$n_species >= 10 && s$n_species <= 200) break }
   tr <- s$tree; tr$edge.length <- tr$edge.length * 5
@@ -82,7 +82,7 @@ test_that("PBD_NN runs for both models and gives sensible output", {
 })
 
 test_that("PBD_NN refuses trees outside the window and wrong models", {
-  skip_if_not_installed("treestats")
+  skip_if_not_installed("treestats", minimum_version = "1.71.13")
   set.seed(9)
   tr <- ape::rcoal(6); tr$edge.length <- tr$edge.length / max(ape::branching.times(tr))
   expect_error(PBD_NN(tr, type = "equal_b", model = toy("PBD_NN_equal_b_toy.rds")), "trained on trees with 10 to 500 tips")
