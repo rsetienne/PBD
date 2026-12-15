@@ -1,4 +1,12 @@
-# PBD 1.8
+# PBD 1.8.1
+
+Plotting the good and incipient parts of a tree.
+
+* **New function `pbd_plot_tree(tree, style, ...)`** draws a tree with good and incipient parts (`full_tree` of `pbd_sim_fast()`, `igtree.extinct` and `igtree.extant` of `pbd_sim()`) in one of three styles: `"black-gray"` (default: incipient parts gray, as `pbd_sim(plotit = TRUE)` always did), `"solid-dashed"` (incipient parts dashed) or `"black-red"`; `col` and `lty` change single colours or line types (e.g. `col = c(i = "blue")`), `legend = TRUE` adds a legend, and further arguments go to `ape::plot.phylo()`.
+* These trees now have the class `c("pbd_tree", "simmap", "phylo")`, so that **`plot()` of them uses `pbd_plot_tree()`** (e.g. `plot(s$full_tree, style = "solid-dashed")`). Before, `plot()` of `igtree.extant` (as in the vignette `PBD_ML_demo`) went to `plot.simmap()` of phytools, which draws the states in the colours of the palette (good black, incipient red). Everything else that works on `simmap` trees works as before.
+* `pbd_sim()` and `pbd_sim_fast()` have a new argument `plot_style` for `plotit = TRUE`.
+
+# PBD 1.8.0
 
 `pbd_sim_fast()`, the simulator of the training trees of `PBD_NN()`, was rewritten so that the number of lineages no longer needs a limit, and so that its early stops never change which trees are accepted; and the training scripts were prepared for version 2 of the networks (a wider prior, 10 to 1,000 tips, 20 million trees per model). The networks themselves (version 1) are unchanged.
 
@@ -12,12 +20,6 @@
 * **The same trees as before.** Removing lineages uses no random numbers, and the representatives are drawn in the order of birth of the lineages, as before: for a given seed, every simulation that ended with status `"ok"` in PBD 1.7 gives exactly the same tree, numbers of lineages and tries with `early_reject = FALSE` and the default limits (checked on 3,530 settings of up to 282,000 living lineages and 778 tries; also the table `L`); with the early rejection, only trees whose second crown lineage reached 10,000 members of species 1 while the first had none of another species differ (5 of the 2,933). So the training trees of the version 1 networks are regenerated from their seeds as before (`early_reject = FALSE`).
 * **The full tree of all lineages**: new arguments `full_tree` (returns `full_tree`, the tree of all lineages with the extinct ones, as a `simmap` tree with the incipient (`"i"`) and good (`"g"`) parts of every edge, like `igtree.extinct` of `pbd_sim()`, tips named `S<species>-<species>-<lineage>`), `max_full` (with `full_tree` or `return_L` all lineages must be kept: the simulation stops with an error when more than `max_full` lineages are born, default 2 million) and `plotit` (plots the full tree and the sampled tree). The sampled tree is the same with and without `full_tree`.
 * New element `n_stored` (lineages kept in memory at the end).
-
-## Plotting the good and incipient parts of a tree
-
-* **New function `pbd_plot_tree(tree, style, ...)`** draws a tree with good and incipient parts (`full_tree` of `pbd_sim_fast()`, `igtree.extinct` and `igtree.extant` of `pbd_sim()`) in one of three styles: `"black-gray"` (default: incipient parts gray, as `pbd_sim(plotit = TRUE)` always did), `"solid-dashed"` (incipient parts dashed) or `"black-red"`; `col` and `lty` change single colours or line types (e.g. `col = c(i = "blue")`), `legend = TRUE` adds a legend, and further arguments go to `ape::plot.phylo()`.
-* These trees now have the class `c("pbd_tree", "simmap", "phylo")`, so that **`plot()` of them uses `pbd_plot_tree()`** (e.g. `plot(s$full_tree, style = "solid-dashed")`). Before, `plot()` of `igtree.extant` (as in the vignette `PBD_ML_demo`) went to `plot.simmap()` of phytools, which draws the states in the colours of the palette (good black, incipient red). Everything else that works on `simmap` trees works as before.
-* `pbd_sim()` and `pbd_sim_fast()` have a new argument `plot_style` for `plotit = TRUE`.
 
 ## Training scripts (`models/training/`): version 2 of the networks
 
