@@ -10,7 +10,8 @@ pbd_sim(
   soc = 2,
   plotit = FALSE,
   limitsize = Inf,
-  add_shortest_and_longest = FALSE
+  add_shortest_and_longest = FALSE,
+  plot_style = c("black-gray", "solid-dashed", "black-red")
 )
 }
 \arguments{
@@ -35,6 +36,11 @@ aborted and removed.}
 
 \item{add_shortest_and_longest}{Gives the output of the new samplemethods
 'shortest' and 'longest'.}
+
+\item{plot_style}{How \code{plotit} draws the incipient parts of
+\code{igtree.extinct} and \code{igtree.extant}: \code{"black-gray"}
+(default), \code{"solid-dashed"} or \code{"black-red"} (see
+\code{\link{pbd_plot_tree}})}
 }
 \value{
 \item{out}{ A list with the following elements: \cr \cr \code{tree}
@@ -57,7 +63,8 @@ the species \cr \code{sL_random} is a matrix like L but for
 \code{stree_youngest} \cr \code{igtree.extinct} is the tree in simmap format
 with incipient and good flags and including extinct species \cr
 \code{igtree.extant} is the tree in simmap format with incipient and good
-flags without extinct species \cr \code{recontree} is the reconstructed tree
+flags without extinct species (both of class \code{c("pbd_tree", "simmap",
+"phylo")}: \code{plot()} draws them with \code{\link{pbd_plot_tree}}) \cr \code{recontree} is the reconstructed tree
 in phylo format, reconstructed using the approximation in Lambert et al.
 2014 \cr \code{reconL} is the matrix corresponding to \code{recontree} \cr
 \code{L0} is a matrix where the crown age is at 0; for internal use only \cr

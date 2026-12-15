@@ -109,8 +109,11 @@
 #'   \code{cond = "sampled"} and \code{sampling = "random"}). It never changes
 #'   the distribution of the trees; \code{FALSE} gives the trees of PBD 1.7 for
 #'   the same seeds.
-#' @param plotit Plot the tree of all lineages (incipient parts gray, good parts
-#'   black) and the sampled tree (implies \code{full_tree = TRUE}).
+#' @param plotit Plot the tree of all lineages (with \code{\link{pbd_plot_tree}})
+#'   and the sampled tree (implies \code{full_tree = TRUE}).
+#' @param plot_style How \code{plotit} draws the incipient parts of the tree of
+#'   all lineages: \code{"black-gray"} (default), \code{"solid-dashed"} or
+#'   \code{"black-red"} (see \code{\link{pbd_plot_tree}}).
 #' @return A list: \code{status} (\code{"ok"} or why the simulation was
 #'   stopped), \code{tries}, \code{n_stored} (lineages kept in memory at the
 #'   end), \code{big_retries} (attempts that had a crown lineage with more than
@@ -124,15 +127,16 @@
 #'   (extant good and incipient lineages), \code{tip_lineage} (the number of
 #'   the lineage, in order of birth, that every tip represents: its row of
 #'   \code{L}); with \code{full_tree}: \code{full_tree}, the tree of all
-#'   lineages (class \code{c("simmap", "phylo")} with the incipient (\code{"i"})
-#'   and good (\code{"g"}) parts of the edges, like \code{igtree.extinct} of
-#'   \code{pbd_sim}; tips named \code{S<species>-<species>-<lineage>}, extinct
-#'   lineages end at their extinction); with \code{return_L}: \code{L}, a matrix
+#'   lineages (class \code{c("pbd_tree", "simmap", "phylo")} with the incipient
+#'   (\code{"i"}) and good (\code{"g"}) parts of the edges, like
+#'   \code{igtree.extinct} of \code{pbd_sim}; tips named
+#'   \code{S<species>-<species>-<lineage>}, extinct lineages end at their
+#'   extinction; \code{plot()} draws it with \code{\link{pbd_plot_tree}}); with \code{return_L}: \code{L}, a matrix
 #'   with a row per lineage: id, parent (negative if the parent was incipient
 #'   at the birth), birth time, completion time (-1 if never), extinction time
 #'   (-1 if extant), species label, crown lineage (1 or 2); times from the
 #'   crown forward.
-#' @seealso \code{\link{pbd_sim}}, \code{\link{PBD_NN}}
+#' @seealso \code{\link{pbd_sim}}, \code{\link{PBD_NN}}, \code{\link{pbd_plot_tree}}
 #' @examples
 #' set.seed(1)
 #' s <- pbd_sim_fast(c(2, 1, 1, 0.2, 0.2), age = 3)
@@ -142,9 +146,8 @@
 #' set.seed(2)
 #' s <- pbd_sim_fast(c(1, 0.5, 1, 0.3, 0.3), age = 3, full_tree = TRUE)
 #' s$full_tree
-#' \donttest{
-#' phytools::plotSimmap(s$full_tree, colors = c(i = "gray", g = "black"))
-#' }
+#' plot(s$full_tree)                          # incipient parts gray
+#' plot(s$full_tree, style = "solid-dashed")  # incipient parts dashed
 #' @export pbd_sim_fast
 pbd_sim_fast <- function(pars,
                          age,
@@ -159,9 +162,11 @@ pbd_sim_fast <- function(pars,
                          return_L = FALSE,
                          max_full = 2e6,
                          early_reject = TRUE,
-                         plotit = FALSE) {
+                         plotit = FALSE,
+                         plot_style = c("black-gray", "solid-dashed", "black-red")) {
   sampling <- match.arg(sampling)
   cond <- match.arg(cond)
+  plot_style <- match.arg(plot_style)
   if (length(pars) != 5 || any(!is.finite(pars)) || any(pars < 0)) {
     stop("pars must be 5 finite rates >= 0: b_g, la, b_i, mu_g, mu_i")
   }
@@ -191,7 +196,7 @@ pbd_sim_fast <- function(pars,
   if (isTRUE(plotit) && s$status == "ok") {
     op <- graphics::par(mfrow = c(1, 2))
     on.exit(graphics::par(op))
-    phytools::plotSimmap(s$full_tree, colors = stats::setNames(c("gray", "black"), c("i", "g")), ftype = "off")
+    pbd_plot_tree(s$full_tree, style = plot_style, show.tip.label = FALSE)
     graphics::plot(s$tree, edge.width = 2, show.tip.label = FALSE, root.edge = TRUE)
   }
   s
@@ -231,7 +236,7 @@ pbd_fast_full_tree_to_simmap <- function(tr, L) {
               root.edge = tr$root_time, maps = maps,
               mapped.edge = cbind(g = g, i = i))
   rownames(phy$mapped.edge) <- paste(tr$edge[, 1], tr$edge[, 2], sep = ",")
-  class(phy) <- c("simmap", "phylo")
+  class(phy) <- c("pbd_tree", "simmap", "phylo")
   attr(phy, "order") <- "cladewise"
   phy
 }

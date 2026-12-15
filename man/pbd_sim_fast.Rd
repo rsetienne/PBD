@@ -19,7 +19,8 @@ pbd_sim_fast(
   return_L = FALSE,
   max_full = 2e+06,
   early_reject = TRUE,
-  plotit = FALSE
+  plotit = FALSE,
+  plot_style = c("black-gray", "solid-dashed", "black-red")
 )
 }
 \arguments{
@@ -68,8 +69,12 @@ about 0.5 kilobyte per lineage with \code{full_tree}).}
 the distribution of the trees; \code{FALSE} gives the trees of PBD 1.7 for
 the same seeds.}
 
-\item{plotit}{Plot the tree of all lineages (incipient parts gray, good parts
-black) and the sampled tree (implies \code{full_tree = TRUE}).}
+\item{plotit}{Plot the tree of all lineages (with \code{\link{pbd_plot_tree}})
+and the sampled tree (implies \code{full_tree = TRUE}).}
+
+\item{plot_style}{How \code{plotit} draws the incipient parts of the tree of
+all lineages: \code{"black-gray"} (default), \code{"solid-dashed"} or
+\code{"black-red"} (see \code{\link{pbd_plot_tree}}).}
 }
 \value{
 A list: \code{status} (\code{"ok"} or why the simulation was
@@ -85,10 +90,11 @@ A list: \code{status} (\code{"ok"} or why the simulation was
   (extant good and incipient lineages), \code{tip_lineage} (the number of
   the lineage, in order of birth, that every tip represents: its row of
   \code{L}); with \code{full_tree}: \code{full_tree}, the tree of all
-  lineages (class \code{c("simmap", "phylo")} with the incipient (\code{"i"})
-  and good (\code{"g"}) parts of the edges, like \code{igtree.extinct} of
-  \code{pbd_sim}; tips named \code{S<species>-<species>-<lineage>}, extinct
-  lineages end at their extinction); with \code{return_L}: \code{L}, a matrix
+  lineages (class \code{c("pbd_tree", "simmap", "phylo")} with the incipient
+  (\code{"i"}) and good (\code{"g"}) parts of the edges, like
+  \code{igtree.extinct} of \code{pbd_sim}; tips named
+  \code{S<species>-<species>-<lineage>}, extinct lineages end at their
+  extinction; \code{plot()} draws it with \code{\link{pbd_plot_tree}}); with \code{return_L}: \code{L}, a matrix
   with a row per lineage: id, parent (negative if the parent was incipient
   at the birth), birth time, completion time (-1 if never), extinction time
   (-1 if extant), species label, crown lineage (1 or 2); times from the
@@ -181,10 +187,9 @@ s$tree
 set.seed(2)
 s <- pbd_sim_fast(c(1, 0.5, 1, 0.3, 0.3), age = 3, full_tree = TRUE)
 s$full_tree
-\donttest{
-phytools::plotSimmap(s$full_tree, colors = c(i = "gray", g = "black"))
-}
+plot(s$full_tree)                          # incipient parts gray
+plot(s$full_tree, style = "solid-dashed")  # incipient parts dashed
 }
 \seealso{
-\code{\link{pbd_sim}}, \code{\link{PBD_NN}}
+\code{\link{pbd_sim}}, \code{\link{PBD_NN}}, \code{\link{pbd_plot_tree}}
 }
