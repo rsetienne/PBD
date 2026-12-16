@@ -85,7 +85,7 @@ is above 5\%.
 The trained models (about 5 MB each) are not part of the package. Download a model once with
   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was
   trained on 20 million trees per model, version 1 on 4 million (see \code{\link{pbd_nn_download_model}}); how to use
-  them, and the validation of version 1 and a comparison with maximum likelihood, are in the vignette
+  them, and the validation of version 2 and a comparison with maximum likelihood, are in the vignette
   \code{vignette("PBD_NN", package = "PBD")}.
 }
 \examples{

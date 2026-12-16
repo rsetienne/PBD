@@ -1,7 +1,7 @@
 Package: PBD
 Type: Package
 Title: Protracted Birth-Death Model of Diversification
-Version: 1.8.2
+Version: 1.8.3
 Date: 2026-12-08
 Depends:
     R (>= 3.5.0)

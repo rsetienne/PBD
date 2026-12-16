@@ -28,9 +28,9 @@ pct <- function(x) paste0(round(100 * x), "%")
 med <- function(fit, p) fit$summary$median[fit$summary$parameter == p]
 ci  <- function(fit, p) paste0(fmt(fit$summary$lower[fit$summary$parameter == p]), " to ", fmt(fit$summary$upper[fit$summary$parameter == p]))
 # a PBD_NN call that is run here if a trained model is installed on the computer that builds this document, and is otherwise taken from the stored results
-# (this document shows version 1 of the networks: only that version is used here)
+# (this document shows version 2 of the networks: only that version is used here)
 nn_or_stored <- function(tree, type, stored_fit) {
-  f <- file.path(PBD:::pbd_nn_model_dir(), paste0("PBD_NN_", type, "_v1.rds"))
+  f <- file.path(PBD:::pbd_nn_model_dir(), paste0("PBD_NN_", type, "_v2.rds"))
   fit <- if (length(f) == 1 && file.exists(f)) tryCatch(suppressWarnings(PBD_NN(tree, type = type, model = f, seed = 1, n_draws = 2000)),
                                                         error = function(e) NULL) else NULL
   if (is.null(fit)) structure(stored_fit, live = FALSE) else structure(fit, live = TRUE)
@@ -88,12 +88,12 @@ pbd_nn_download_model("equal_b")          # and/or "full"
 
 The function copies the file `PBD_NN_<type>_v<version>.rds` from the folder `models` of the GitHub repository of PBD and keeps it only if its checksum is the one stored in the package. `PBD_NN()` never downloads anything by itself: without the argument `model` it uses the newest version of the model of the requested type in the folder of the option `PBD.model_dir` (or, if that option is not set, in the folder `tools::R_user_dir("PBD", "data")`), and it stops with a message if there is none.
 
-**Versions.** Since PBD 1.8.2 `pbd_nn_download_model()` gives version 2 of the networks by default: trained on 20 million trees per model with 10 to 1,000 tips and a wider prior (central 95% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10). Version 1 was trained on 4 million trees per model with 10 to 500 tips, initiation rates from 1 and a completion rate from 0.1. **This document shows version 1** (`pbd_nn_download_model("equal_b", version = "v1")`): its numbers and figures are those of version 1. The validation of version 2 and its comparison with maximum likelihood are in the folder `models/training/results_v2` of the repository. In one corner of the prior of version 2 (initiation rate above 15 and completion rate below 0.003 per crown age) some training trees are missing, and `PBD_NN()` warns when the posterior lies there (see `?PBD_NN`).
+**Versions.** This document uses version 2 of the networks, which `pbd_nn_download_model()` gives by default since PBD 1.8.2. Version 1 (`version = "v1"`; 4 million training trees per model, 10 to 500 tips and a narrower prior) is still available, so that analyses made with it can be repeated; version 2 replaces it otherwise.
 
 The argument `model` also takes a file name or a model object. A model file is read every time `PBD_NN()` is called; to analyse many trees, read it once:
 
 ```{r nn-model-object, eval = FALSE}
-m_eq <- readRDS(file.path(getOption("PBD.model_dir"), "PBD_NN_equal_b_v1.rds"))
+m_eq <- readRDS(file.path(getOption("PBD.model_dir"), "PBD_NN_equal_b_v2.rds"))
 fit <- PBD_NN(tree, type = "equal_b", model = m_eq)
 ```
 
@@ -124,7 +124,7 @@ plot(tree1, show.tip.label = FALSE); ape::axisPhylo()
 
 ## 5. Estimating the rates with `PBD_NN()`
 
-**How it works.** The tree is scaled to a crown age of 1 and summarized by 69 numbers, all statistics of the package treestats (Janzen & Etienne 2024) except the crown age and the tree height (`pbd_nn_features()`). A neural network that was trained on 4 million simulated trees per model turns these numbers into a *posterior distribution* of the rates: a set of draws that shows which values are plausible given this tree. The posterior is relative to the prior of the training, which is broad: lognormal, with a central 95% interval of 1 to 100 for the speciation-initiation rates, 0.1 to 100 for the completion rate and 0.01 to 10 for the extinction rates, all per crown age (`PBD_NN()` returns the prior in the element `prior`). The networks work for trees with 10 to 500 tips that include all extant species.
+**How it works.** The tree is scaled to a crown age of 1 and summarized by 69 numbers, all statistics of the package treestats (Janzen & Etienne 2024) except the crown age and the tree height (`pbd_nn_features()`). A neural network that was trained on 20 million simulated trees per model turns these numbers into a *posterior distribution* of the rates: a set of draws that shows which values are plausible given this tree. The posterior is relative to the prior of the training, which is broad: lognormal, with a central 95% interval of 0.1 to 100 for the speciation-initiation rates, 0.001 to 100 for the completion rate and 0.01 to 10 for the extinction rates, all per crown age (`PBD_NN()` returns the prior in the element `prior`). The networks work for trees with 10 to 1,000 tips that include all extant species.
 
 One call is enough:
 
@@ -211,7 +211,7 @@ round(apply(log(fit_eq$draws), 2, sd) / fit_eq$prior$sdlog[colnames(fit_eq$draws
 
 A value of 1 means that the tree told nothing about that rate; here the posterior of `b` is about `r round(fit_eq$prior$sdlog[["b"]] / sd(log(fit_eq$draws[, "b"])))` times narrower than the prior, those of the extinction rates hardly narrower.
 
-**Checks.** `PBD_NN()` stops if the tree has fewer than 10 or more than 500 tips, the range of the training trees. For a tree with 6 tips:
+**Checks.** `PBD_NN()` stops if the tree has fewer than 10 or more than 1,000 tips, the range of the training trees. For a tree with 6 tips:
 
 ```{r nn-small, eval = FALSE}
 PBD_NN(ape::rcoal(6), type = "equal_b")
@@ -219,7 +219,7 @@ PBD_NN(ape::rcoal(6), type = "equal_b")
 
 stops with the message "`r stored$message_small_tree`".
 
-It warns (the warnings are also in `fit_eq$warnings`) when a summary statistic of the tree is outside the range of the training trees, when the combination of statistics is unusual for the training trees, when more than 1% of the posterior draws fall outside the region that the prior can reach (the share is in `fit_eq$share_outside`), or when your version of treestats differs from that of the training. Take such a warning seriously: the network has not learnt what to do with such a tree. `check = FALSE` switches all these checks off (and allows trees outside the range of 10 to 500 tips); the result is then at your own risk. For this tree there were no warnings: `fit_eq$warnings` is `r if (length(fit_eq$warnings) == 0) "empty" else paste(fit_eq$warnings, collapse = "; ")`.
+It warns (the warnings are also in `fit_eq$warnings`) when a summary statistic of the tree is outside the range of the training trees, when the combination of statistics is unusual for the training trees, when more than 1% of the posterior draws fall outside the region that the prior can reach (the share is in `fit_eq$share_outside`), when more than 5% of the posterior draws lie in the one corner of the prior where training trees are missing (initiation rate above 15 and completion rate below 0.003 per crown age: there the number of incipient lineages explodes, and simulations that reached 30 million lineages were given up; the share is in `fit_eq$share_incomplete`), or when your version of treestats differs from that of the training. Take such a warning seriously: the network has not learnt what to do with such a tree. `check = FALSE` switches all these checks off (and allows trees outside the range of 10 to 1,000 tips); the result is then at your own risk. For this tree there were no warnings: `fit_eq$warnings` is `r if (length(fit_eq$warnings) == 0) "empty" else paste(fit_eq$warnings, collapse = "; ")`.
 
 ## 7. Units of time, crown age and several trees
 
@@ -247,7 +247,7 @@ PBD_NN(tree1_rel, type = "equal_b", crown_age = 10, seed = 1, n_draws = 2000)   
 
 ```{r several-trees, eval = FALSE}
 trees <- ape::read.nexus("posterior_trees.nex")          # e.g. 100 dated trees
-m_eq <- readRDS(file.path(getOption("PBD.model_dir"), "PBD_NN_equal_b_v1.rds"))   # read the model once
+m_eq <- readRDS(file.path(getOption("PBD.model_dir"), "PBD_NN_equal_b_v2.rds"))   # read the model once
 fits <- lapply(trees, PBD_NN, type = "equal_b", model = m_eq, n_draws = 1000)
 pooled <- do.call(rbind, lapply(fits, function(f) f$draws / f$crown_age))
 apply(pooled, 2, quantile, c(0.025, 0.5, 0.975))
@@ -436,7 +436,7 @@ ml_conv <- mean(rp$ml_status == "converged"); ml_iter <- mean(rp$ml_status == "i
 lpr <- stored$reps1_likpost
 ```
 
-One tree is one tree. To see how the two methods behave in general, `r n_rp` trees were simulated with the rates of tree 1 (crown age 10; seeds 1001, 1002, ...; `r if (stored$reps_skipped == 1) "one tree with fewer than 10 or more than 500 tips was" else paste(stored$reps_skipped, "trees with fewer than 10 or more than 500 tips were")` skipped). They have `r min(rp$tips)` to `r max(rp$tips)` tips (median `r stats::median(rp$tips)`). On every tree both networks were run (2000 draws), and `pbd_ML()` as in Section 8.1, from two starting values: those of Section 8.1 and the posterior medians of the network; the better fit was kept.
+One tree is one tree. To see how the two methods behave in general, `r n_rp` trees were simulated with the rates of tree 1 (crown age 10; seeds 1001, 1002, ...; `r if (stored$reps_skipped == 0) "no tree had fewer than 10 or more than 1,000 tips" else if (stored$reps_skipped == 1) "one tree with fewer than 10 or more than 1,000 tips was skipped" else paste(stored$reps_skipped, "trees with fewer than 10 or more than 1,000 tips were skipped")`). They have `r min(rp$tips)` to `r max(rp$tips)` tips (median `r stats::median(rp$tips)`). On every tree both networks were run (2000 draws), and `pbd_ML()` as in Section 8.1, from two starting values: those of Section 8.1 and the posterior medians of the network; the better fit was kept.
 
 ```{r reps-plot, echo = FALSE, fig.height = 5.4, fig.cap = "100 trees with the rates of tree 1: maximum likelihood estimates (orange) and posterior medians of the equal_b network (blue), log10 per unit of time. Dashed line: the true value. Estimates below 1e-4 are drawn at 1e-4."}
 op <- par(mfrow = c(2, 3), mar = c(3, 4.2, 2, 0.6), mgp = c(2.4, 0.7, 0))
@@ -494,7 +494,7 @@ The medians of the network and of the posterior of the likelihood differ by a me
 
 ## 10. Comparison on trees with rates drawn from the prior
 
-The two networks were checked on 20,000 simulated trees per model that were not used in the training, with rates drawn from the prior (10 to 500 tips). For every tree the true rates are known. The table shows, on the log10 scale of the rates per crown age, the mean absolute error of the posterior median, the width of the 90% interval relative to the prior, and how often the 50%, 90% and 95% intervals contain the true value:
+The two networks were checked on 20,000 simulated trees per model that were not used in the training, with rates drawn from the prior (10 to 1,000 tips). For every tree the true rates are known. The table shows, on the log10 scale of the rates per crown age, the mean absolute error of the posterior median, the width of the 90% interval relative to the prior, and how often the 50%, 90% and 95% intervals contain the true value:
 
 ```{r validation, echo = FALSE}
 vt <- function(v, nm) { v <- v[, c("parameter", "MAE_log10", "rel_width90", "cov50", "cov90", "cov95")]; v$model <- nm; v[, c(7, 1:6)] }
@@ -503,13 +503,13 @@ if (!is.null(stored$validation)) {
   tab[3:4] <- lapply(tab[3:4], function(x) ifelse(is.na(x), "", fmt(x, 2)))
   tab[5:7] <- lapply(tab[5:7], function(x) formatC(x, digits = 3, format = "f"))
   knitr::kable(tab, row.names = FALSE, align = "llrrrrr", col.names = c("model", "rate", "MAE (log10)", "width of 90% / prior", "50%", "90%", "95%"),
-               caption = "Validation of the version 1 networks on 20,000 held-out trees per model. durspec = mean duration of speciation; b_i_over_b_g = log10 of the ratio.")
+               caption = "Validation of the version 2 networks on 20,000 held-out trees per model. durspec = mean duration of speciation; b_i_over_b_g = log10 of the ratio.")
 }
 ```
 
 * **The intervals are honest**: they contain the true values as often as they should, for every rate.
-* **What a tree tells**: the speciation-initiation rate (`b`; in the full model `b_i` better than `b_g`), the completion rate `lambda` and the mean duration of speciation are estimated well, and better for larger trees (for `lambda` the mean absolute error of the equal_b network falls from 0.37 for trees with 10 to 20 tips to 0.11 for trees with 201 to 500 tips). **The extinction rates are hardly identifiable**: their 90% intervals are about 80% as wide as the prior, and their posterior medians stay close to the median of the prior.
-* **Is `b_i` larger than `b_g`?** On 14.5% of the check trees of the full model the posterior probability that `b_i > b_g` was above 0.95 or below 0.05, and then it was right in 98.7% of the trees; on the others the tree did not tell.
+* **What a tree tells**: the speciation-initiation rate (`b`; in the full model `b_i` better than `b_g`), the completion rate `lambda` and the mean duration of speciation are estimated well, and better for larger trees (for `lambda` the mean absolute error of the equal_b network falls from 0.45 for trees with 10 to 20 tips to 0.12 for trees with 201 to 500 tips and 0.08 for trees with 501 to 1,000 tips). The completion rate is recovered down to about 10^-4 per crown age. **The extinction rates are hardly identifiable**: their 90% intervals are about 80% as wide as the prior, and their posterior medians stay close to the median of the prior.
+* **Is `b_i` larger than `b_g`?** On 21.7% of the check trees of the full model the posterior probability that `b_i > b_g` was above 0.95 or below 0.05, and then it was right in 99.1% of the trees; on the others the tree did not tell.
 
 **Against maximum likelihood.** On 2,000 of the check trees of the equal_b model, where the likelihood is the right model, `pbd_ML()` was run with all four rates free (the best of two starts, one of them at the true rates, so maximum likelihood had an advantage that it does not have in practice).
 
@@ -543,13 +543,14 @@ if (!is.null(stored$validation)) {
 ```
 
 ```{r mlprior-tips, echo = FALSE, eval = !is.null(stored$validation), fig.height = 3, fig.cap = "Median absolute error (log10) of maximum likelihood (orange, triangles) and of the equal_b network (blue, circles) against the number of tips, on the same 2,000 trees."}
-grp <- cut(mt$tips, c(9, 20, 50, 100, 200, 500), labels = c("10-20", "21-50", "51-100", "101-200", "201-500"))
+grp <- cut(mt$tips, c(9, 20, 50, 100, 200, 500, 1000), labels = c("10-20", "21-50", "51-100", "101-200", "201-500", "501-1000"))
+ng <- nlevels(grp)
 op <- par(mfrow = c(1, 3), mar = c(4, 4.2, 2, 0.6), mgp = c(2.4, 0.7, 0))
 for (p in c("b", "lambda", "durspec")) {
   m <- sapply(c("ml", "nn"), function(src) tapply(abs(mt[[paste0(src, "_", p)]] - mt[[paste0("truth_", p)]]), grp, stats::median, na.rm = TRUE))
-  matplot(1:5, m, type = "b", pch = c(17, 16), lty = 1, lwd = 2, col = c(col_ml, col_nn), xaxt = "n", ylim = c(0, max(m)), las = 1,
+  matplot(1:ng, m, type = "b", pch = c(17, 16), lty = 1, lwd = 2, col = c(col_ml, col_nn), xaxt = "n", ylim = c(0, max(m)), las = 1,
           xlab = "number of tips", ylab = "median absolute error (log10)", main = lab[[p]], cex.main = 1)
-  axis(1, at = 1:5, labels = FALSE); mtext(levels(grp), side = 1, at = 1:5, line = 0.8, cex = 0.55)
+  axis(1, at = 1:ng, labels = FALSE); mtext(levels(grp), side = 1, at = 1:ng, line = 0.8, cex = 0.5)
   if (p == "b") legend("topright", c("maximum likelihood", "network"), col = c(col_ml, col_nn), pch = c(17, 16), lty = 1, lwd = 2, bty = "n", cex = 0.9)
 }
 par(op)
@@ -560,9 +561,9 @@ mc <- mean(mt$ml_status == "converged"); m0g <- mean(mt$ml_mu_g < -4, na.rm = TR
 closer <- function(p) mean(abs(mt[[paste0("nn_", p)]] - mt[[paste0("truth_", p)]]) < abs(mt[[paste0("ml_", p)]] - mt[[paste0("truth_", p)]]), na.rm = TRUE)
 ```
 
-Maximum likelihood converged on `r pct(mc)` of these trees and stopped at its iteration limit on `r pct(mean(mt$ml_status == "iteration limit"))`; it put `mu_g` below 0.0001 (per crown age) on `r pct(m0g)` and `mu_i` on `r pct(m0i)` of the trees. The equal_b network was closer to the truth than maximum likelihood on `r pct(closer("b"))` of the trees for `b`, `r pct(closer("lambda"))` for `lambda` and `r pct(closer("durspec"))` for the mean duration of speciation. The difference is largest for small trees (figure above). For the extinction rates neither method recovers the truth. The full network, used on these trees, loses little: its 90% intervals of `b_g` and of `b_i` contained the true `b` in about 95% of the trees.
+Maximum likelihood converged on `r pct(mc)` of these trees and stopped at its iteration limit on `r pct(mean(mt$ml_status == "iteration limit"))`; it put `mu_g` below 0.0001 (per crown age) on `r pct(m0g)` and `mu_i` on `r pct(m0i)` of the trees. The equal_b network was closer to the truth than maximum likelihood on `r pct(closer("b"))` of the trees for `b`, `r pct(closer("lambda"))` for `lambda` and `r pct(closer("durspec"))` for the mean duration of speciation. The difference is largest for small trees (figure above). For the extinction rates neither method recovers the truth. The full network, used on these trees, loses little: its 90% intervals of `b_g` and of `b_i` contained the true `b` in 95% and 93% of the trees.
 
-The complete report of the training and of these checks is in the folder `models/training/results_v1` of the repository on GitHub, with the estimates of every tree (`ml_vs_nn_equal_b.csv`, `full_network_on_equal_b_trees.csv`).
+The complete report of the training and of these checks is in the folder `models/training/results_v2` of the repository on GitHub, with the estimates of every tree (`ml_vs_nn_equal_b.csv`, `full_network_on_equal_b_trees.csv`).
 
 ## 11. Different speciation-initiation rates
 
@@ -593,7 +594,7 @@ For tree 1, with equal rates, the full network gave a posterior probability that
 
 ## 12. Using your own data
 
-* **The tree** must be ultrametric, binary and rooted, with all extant species of the clade and 10 to 500 tips. `PBD_NN()` accepts an `ape` tree (class `phylo`) or a Newick string, for example `PBD_NN(ape::read.tree("my_tree.tre"), type = "full")`. Small deviations from ultrametricity (rounding in a Newick file) are removed; a root edge is ignored. A tree with polytomies can be made binary with `ape::multi2di()`, but the zero-length branches that this creates are information that the tree does not have; use it with care.
+* **The tree** must be ultrametric, binary and rooted, with all extant species of the clade and 10 to 1,000 tips. `PBD_NN()` accepts an `ape` tree (class `phylo`) or a Newick string, for example `PBD_NN(ape::read.tree("my_tree.tre"), type = "full")`. Small deviations from ultrametricity (rounding in a Newick file) are removed; a root edge is ignored. A tree with polytomies can be made binary with `ape::multi2di()`, but the zero-length branches that this creates are information that the tree does not have; use it with care.
 * **Time.** The rates are returned per unit of time of the branch lengths; see Section 7 for `crown_age`.
 * **Sampling.** The networks were trained on trees in which every species is represented by one random extant member, and all species are present. Missing species are not supported.
 * **Warnings.** Take the warnings of `PBD_NN()` seriously (Section 6). The networks were trained with treestats `r stored$info$treestats_version`.
@@ -602,7 +603,7 @@ For tree 1, with equal rates, the full network gave a posterior probability that
 
 ## 13. Reproducing the stored results
 
-The stored results come from the script `PBD_vignette_precompute.R` in the folder `extdata` of the installed package (`system.file("extdata", "PBD_vignette_precompute.R", package = "PBD")`). It uses only functions of the package and the package coda (for the convergence diagnostics of the chains), with the seeds shown in this document and in the script, and needs both trained models and the folder `models/training/results_v1` of the repository. It takes about an hour on two cores. It was run with PBD `r stored$info$PBD_version`, treestats `r stored$info$treestats_version` and `r stored$info$R_version` on `r stored$info$date`, with the model files `r paste(stored$info$model_files, collapse = " and ")`. The scripts that trained the networks, with their settings and seeds, are in the folder `models/training` of the repository.
+The stored results come from the script `PBD_vignette_precompute.R` in the folder `extdata` of the installed package (`system.file("extdata", "PBD_vignette_precompute.R", package = "PBD")`). It uses only functions of the package and the package coda (for the convergence diagnostics of the chains), with the seeds shown in this document and in the script, and needs both trained models (version 2) and the folder `models/training/results_v2` of the repository. It takes about an hour on two cores. It was run with PBD `r stored$info$PBD_version`, treestats `r stored$info$treestats_version` and `r stored$info$R_version` on `r stored$info$date`, with the model files `r paste(stored$info$model_files, collapse = " and ")`. The scripts that trained the networks, with their settings and seeds, are in the folder `models/training` of the repository.
 
 **References**
 

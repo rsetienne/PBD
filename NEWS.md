@@ -1,3 +1,8 @@
+# PBD 1.8.3
+
+* **The vignette `PBD_NN` now shows version 2 of the networks** (20 million training trees per model, 10 to 1,000 tips, the wider prior). All its results were made again with the version 2 models (`inst/extdata/PBD_vignette_results.rds`, by `inst/extdata/PBD_vignette_precompute.R`, which now reads `PBD_NN_<type>_v2.rds` and `models/training/results_v2`): the example trees, the profile likelihoods (unchanged: they do not depend on the network), the posterior of the likelihood with the prior of version 2, the 100 trees with the rates of tree 1, and the validation and the comparison with maximum likelihood on 2,000 trees with rates from the prior (now also with trees of 501 to 1,000 tips). The text explains the new warning for the corner of the prior with missing training trees. When a model is installed on the computer that builds the vignette, only the version 2 files are used.
+* The documentation of `PBD_NN()` and `pbd_nn_download_model()` says that the vignette shows version 2 and that version 1 remains available to repeat analyses made with it.
+
 # PBD 1.8.2
 
 **Version 2 of the trained networks of `PBD_NN()` is published**, and becomes the default of `pbd_nn_download_model()`.

@@ -5,10 +5,11 @@
 # likelihoods, Markov chain Monte Carlo) if it did these computations itself.  Everything here is made by the functions of the package (and the
 # package coda for the convergence diagnostics), with the seeds given below, so the file can be made again:
 #
-#   Rscript PBD_vignette_precompute.R <folder with PBD_NN_full_v1.rds and PBD_NN_equal_b_v1.rds> <output file> [folder results_v1 of the repository]
+#   Rscript PBD_vignette_precompute.R <folder with PBD_NN_full_v2.rds and PBD_NN_equal_b_v2.rds> <output file> [folder results_v2 of the repository]
 #
-# (the model files are those of pbd_nn_download_model("full") and pbd_nn_download_model("equal_b"); the output file is PBD_vignette_results.rds;
-# the third argument is the folder models/training/results_v1 of the repository, with the tables of the validation of the version 1 models).
+# (the model files are those of pbd_nn_download_model("full") and pbd_nn_download_model("equal_b"), version 2; the output file is
+# PBD_vignette_results.rds; the third argument is the folder models/training/results_v2 of the repository, with the tables of the validation of the
+# version 2 models).
 # The environment variable PBD_VIGNETTE_CORES sets the number of processes (default 2; the results do not depend on it). With 2 cores the
 # script takes about one hour.
 args <- commandArgs(trailingOnly = TRUE)
@@ -19,7 +20,7 @@ cores <- as.integer(Sys.getenv("PBD_VIGNETTE_CORES", "2"))
 quick <- Sys.getenv("PBD_VIGNETTE_QUICK") == "1"           # only for testing this script: few trees, short chains
 suppressPackageStartupMessages(library(PBD))
 stopifnot(requireNamespace("coda", quietly = TRUE), requireNamespace("treestats", quietly = TRUE), utils::packageVersion("treestats") >= "1.71.13")
-files <- c(full = file.path(model_dir, "PBD_NN_full_v1.rds"), equal_b = file.path(model_dir, "PBD_NN_equal_b_v1.rds"))
+files <- c(full = file.path(model_dir, "PBD_NN_full_v2.rds"), equal_b = file.path(model_dir, "PBD_NN_equal_b_v2.rds"))
 stopifnot(all(file.exists(files)))
 models <- lapply(files, readRDS)
 t_start <- proc.time()[["elapsed"]]
@@ -197,14 +198,14 @@ print(res$nn2_full); print(ml2)
 say("example 2 done")
 
 # ---- 3. 100 trees with the rates of tree 1 ------------------------------------------------------------------------------------------------
-# Trees are simulated with the seeds 1001, 1002, ... and kept if they have 10 to 500 tips (the window of the networks), until there are 100.
+# Trees are simulated with the seeds 1001, 1002, ... and kept if they have 10 to 1000 tips (the window of the networks), until there are 100.
 # On every tree: both networks (2000 draws, seed = the seed of the tree) and maximum likelihood with two starting values (the starting values of
 # example 1, and the posterior medians of the equal_b network); the better fit is kept.
 n_rep <- if (quick) 6 else 100
 seeds <- integer(0); sd <- 1000
 while (length(seeds) < n_rep) {
   sd <- sd + 1; set.seed(sd); s <- pbd_sim_fast(pars1, age = 10)
-  if (s$status == "ok" && s$n_species >= 10 && s$n_species <= 500) seeds <- c(seeds, sd)
+  if (s$status == "ok" && s$n_species >= models$equal_b$window[1] && s$n_species <= models$equal_b$window[2]) seeds <- c(seeds, sd)
 }
 res$reps_skipped <- sd - 1000 - n_rep
 rep_one <- function(sd) {
@@ -241,7 +242,7 @@ res$reps1_likpost <- do.call(rbind, parallel::mclapply(seeds[1:n_lp], function(s
 }, mc.cores = cores))
 say("likelihood posteriors of 20 trees done")
 
-# ---- 4. the validation of the version 1 models (tables and per-tree results of the report of the training run) -------------------------------
+# ---- 4. the validation of the version 2 models (tables and per-tree results of the report of the training run) -------------------------------
 if (!is.na(results_dir)) {
   res$validation <- list(full = utils::read.csv(file.path(results_dir, "validation_full.csv")),
                          equal_b = utils::read.csv(file.path(results_dir, "validation_equal_b.csv")),
