@@ -19,6 +19,10 @@
 #' @param soc Sets whether this age is the stem (1) or crown (2) age
 #' @param plotit Sets whether the various trees produced by the function should
 #' be plotted or not
+#' @param plot_style How \code{plotit} draws the incipient parts of
+#' \code{igtree.extinct} and \code{igtree.extant}: \code{"black-gray"}
+#' (default), \code{"solid-dashed"} or \code{"black-red"} (see
+#' \code{\link{pbd_plot_tree}})
 #' @param limitsize Sets a maximum to the number of incipient + good species
 #' that are created during the simulation; if exceeded, the simulation is
 #' aborted and removed.
@@ -44,7 +48,8 @@
 #' \code{stree_youngest} \cr \code{igtree.extinct} is the tree in simmap format
 #' with incipient and good flags and including extinct species \cr
 #' \code{igtree.extant} is the tree in simmap format with incipient and good
-#' flags without extinct species \cr \code{recontree} is the reconstructed tree
+#' flags without extinct species (both of class \code{c("pbd_tree", "simmap",
+#' "phylo")}: \code{plot()} draws them with \code{\link{pbd_plot_tree}}) \cr \code{recontree} is the reconstructed tree
 #' in phylo format, reconstructed using the approximation in Lambert et al.
 #' 2014 \cr \code{reconL} is the matrix corresponding to \code{recontree} \cr
 #' \code{L0} is a matrix where the crown age is at 0; for internal use only \cr
@@ -60,8 +65,10 @@ pbd_sim <- function(pars,
                    soc = 2,
                    plotit = FALSE,
                    limitsize = Inf,
-                   add_shortest_and_longest = FALSE)
+                   add_shortest_and_longest = FALSE,
+                   plot_style = c("black-gray", "solid-dashed", "black-red"))
 {
+plot_style <- match.arg(plot_style)
 la1 <- pars[1]
 la2 <- pars[2]
 la3 <- pars[3]
@@ -196,6 +203,8 @@ absL[,2] <- abs(L[,2])
 trans <- NULL
 igtree.extinct <- phytools::read.simmap(text = detphy(absL,age,ig = T,dropextinct = F))
 igtree.extant <- phytools::read.simmap(text = detphy(absL,age,ig = T,dropextinct = T))
+class(igtree.extinct) <- c("pbd_tree", setdiff(class(igtree.extinct), "pbd_tree"))
+class(igtree.extant) <- c("pbd_tree", setdiff(class(igtree.extant), "pbd_tree"))
 tree <- ape::as.phylo(ape::read.tree(text = detphy(absL,age)))
 
 # Random sampling
@@ -251,9 +260,8 @@ reconL <- reconL[order(reconL[,1]),,drop = FALSE]
 if(plotit == TRUE)
 {
    graphics::par(mfrow = c(3,3))
-   cols <- stats::setNames(c("gray","black"),c("i","g"))
-   phytools::plotSimmap(igtree.extinct,colors = cols)
-   phytools::plotSimmap(igtree.extant,colors = cols)
+   pbd_plot_tree(igtree.extinct, style = plot_style)
+   pbd_plot_tree(igtree.extant, style = plot_style)
    graphics::plot(tree, edge.width = 2, font = 1, label.offset = 0.1, cex = 1.0)
    graphics::plot(stree_random, edge.width = 2, font = 1, label.offset = 0.1, cex = 1.0)
    graphics::plot(stree_oldest, edge.width = 2, font = 1, label.offset = 0.1, cex = 1.0)

@@ -18,10 +18,11 @@
 # tried (the development branch has the models before they are merged into the main one).  Whatever branch it comes from, a file is kept only if its md5
 # agrees with the one in this list, so a branch that moves cannot give a wrong file.
 pbd_nn_models <- function() {
-  data.frame(type = c("full", "equal_b"), version = "v1", ref = "master",
-             file = c("PBD_NN_full_v1.rds", "PBD_NN_equal_b_v1.rds"),
-             md5 = c("0f41373f3cf138a5cdb1fda3e27ecea4", "53467fef44f562c44eac9ca4fb592ea3"),
-             size = c(4765492, 4553424), stringsAsFactors = FALSE)
+  data.frame(type = c("full", "equal_b", "full", "equal_b"), version = c("v1", "v1", "v2", "v2"), ref = "master",
+             file = c("PBD_NN_full_v1.rds", "PBD_NN_equal_b_v1.rds", "PBD_NN_full_v2.rds", "PBD_NN_equal_b_v2.rds"),
+             md5 = c("0f41373f3cf138a5cdb1fda3e27ecea4", "53467fef44f562c44eac9ca4fb592ea3",
+                     "4c35548f7be716c5d00b6a0c0e667f49", "ab6504f8e19b88baa1e7f00833bae0be"),
+             size = c(4765492, 4553424, 4775856, 4561464), stringsAsFactors = FALSE)
 }
 pbd_nn_models_fallback_refs <- "develop"
 pbd_nn_models_base_url <- function(ref) paste0("https://raw.githubusercontent.com/rsetienne/PBD/", ref, "/models/")
@@ -61,7 +62,8 @@ pbd_nn_no_model_message <- function(type, dir = pbd_nn_model_dir()) {
 #' the checksum that is stored in the package.
 #'
 #' @param type \code{"full"} or \code{"equal_b"}: the model, as in \code{\link{PBD_NN}}.
-#' @param version The version of the trained model, such as \code{"v1"}. Default: the newest that this version of the package knows.
+#' @param version The version of the trained model, \code{"v1"} or \code{"v2"}. Default: the newest that this version of the package knows
+#'   (\code{"v2"}).
 #' @param dest The folder in which the file is saved (it is made if it does not exist). Default: the folder of the option \code{PBD.model_dir}
 #'   if it is set; otherwise the user data folder of R, \code{tools::R_user_dir("PBD", "data")}, but only in an interactive session and after you have
 #'   answered yes to a question. In a non-interactive session without \code{dest} and without the option the function stops. The user data folder is kept
@@ -80,9 +82,11 @@ pbd_nn_no_model_message <- function(type, dir = pbd_nn_model_dir()) {
 #'   connection or the file is not found, the function stops with a message that gives the addresses that were tried. The names of the files are
 #'   \code{PBD_NN_<type>_<version>.rds}; \code{\link{PBD_NN}} uses the newest version that it finds.
 #'
-#'   Version 1 (\code{"v1"}) of both models was trained on 4 million trees per model with 10 to 500 tips (PBD 1.7, treestats 1.71.13). Its validation
-#'   and a comparison with maximum likelihood are in \code{models/training/results_v1/report.md} of the repository and in the vignette
-#'   \code{vignette("PBD_NN", package = "PBD")}.
+#'   Version 2 (\code{"v2"}, the default) of both models was trained on 20 million trees per model with 10 to 1,000 tips and a wider prior (central
+#'   95\% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10; PBD 1.8.1, treestats
+#'   1.71.13). Version 1 (\code{"v1"}) was trained on 4 million trees per model with 10 to 500 tips and initiation rates from 1 and a completion rate
+#'   from 0.1 (PBD 1.7). Their validation and a comparison with maximum likelihood are in \code{models/training/results_v2/report.md} and
+#'   \code{models/training/results_v1/report.md} of the repository; the vignette \code{vignette("PBD_NN", package = "PBD")} uses version 1.
 #' @seealso \code{\link{PBD_NN}}
 #' @examples
 #' \dontrun{

@@ -42,7 +42,7 @@ pars <- c(b_1, la_1, b_2, mu_1, mu_2)
 age <- 15 # the age for the simulation 
 phylogenies <- pbd_sim(pars = pars, age = age)
 plot(phylogenies$recontree)
-plot(phylogenies$igtree.extant)
+plot(phylogenies$igtree.extant)  # incipient parts gray; also style = "solid-dashed" or "black-red"
 plot(phylogenies$tree)
 names(phylogenies)
 

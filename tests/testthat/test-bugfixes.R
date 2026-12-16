@@ -160,3 +160,8 @@ test_that("PBD_NN checks an explicit crown_age", {
                  "crown_age must be one finite, positive number")
   }
 })
+
+test_that("Suggests in DESCRIPTION asks for the treestats version that pbd_nn_features() needs", {
+  d <- gsub("\\s+", " ", read.dcf(system.file("DESCRIPTION", package = "PBD"), fields = "Suggests")[1, 1])
+  expect_match(d, paste0("treestats (>= ", PBD:::pbd_nn_min_treestats, ")"), fixed = TRUE)
+})

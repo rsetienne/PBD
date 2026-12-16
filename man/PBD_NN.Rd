@@ -51,8 +51,8 @@ An object of class \code{pbd_nn}: a list with \code{summary} (median, mean and c
   rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}, in units of time; for the full
   model also of the ratio b_i / b_g; the column \code{median_per_crown_age} has the medians with the crown age as
   the unit of time), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
-  (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside}, \code{warnings},
-  \code{prior} and \code{type}.
+  (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside},
+  \code{share_incomplete} (\code{NA} for a model without such a corner), \code{warnings}, \code{prior} and \code{type}.
 }
 \description{
 Estimates the rates of the protracted birth-death model from one reconstructed tree with a trained neural
@@ -66,7 +66,7 @@ incipient species (mu_g, mu_i).
 The network was trained on trees simulated with \code{\link{pbd_sim_fast}} (the exact protracted process),
 with rates drawn from the prior of the model file, a crown age of 1 and one random representative per
 extant species, conditioned on both crown lineages having a representative and on the number of tips being
-within the window of the model file (by default 10 to 500). Its input is the vector of summary statistics of
+within the window of the model file (10 to 1,000 tips for version 2, 10 to 500 for version 1). Its input is the vector of summary statistics of
 \code{\link{pbd_nn_features}} (the statistics of \pkg{treestats}). The rates are estimated per crown age and
 returned per unit of your time (divided by \code{crown_age}).
 
@@ -75,9 +75,17 @@ are restricted to the region that the prior can reach (8 prior standard deviatio
 centre); \code{share_outside} is the share of the first draws that fell outside, and a warning is given if it is
 above 1\%.
 
+For the models of version 2, training trees are missing in one corner of the prior: where the initiation rate
+(b_i, or b) is above 15 and the completion rate below 0.003 per crown age, the number of incipient lineages
+explodes while few species complete, and draws whose simulation reached 30 million living lineages were given
+up; an estimated 15 to 40\% of the training trees of that corner are missing, so that the posterior may give
+that corner too little weight. \code{share_incomplete} is the share of the posterior draws in that corner, and a warning is given if it
+is above 5\%.
+
 The trained models (about 5 MB each) are not part of the package. Download a model once with
-  \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. The published models (version 1) were
-  trained on 4 million trees per model; their validation and a comparison with maximum likelihood are in the vignette
+  \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was
+  trained on 20 million trees per model, version 1 on 4 million (see \code{\link{pbd_nn_download_model}}); how to use
+  them, and the validation of version 1 and a comparison with maximum likelihood, are in the vignette
   \code{vignette("PBD_NN", package = "PBD")}.
 }
 \examples{

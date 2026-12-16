@@ -22,14 +22,17 @@ library(PBD)
 # simulated trees) or that need the trained neural networks, which are not part of the package. They were made by the function calls shown
 # below, with the script in the folder 'extdata' of the package (last section).
 stored <- readRDS(system.file("extdata", "PBD_vignette_results.rds", package = "PBD"))
-has_ts <- requireNamespace("treestats", quietly = TRUE)
+has_ts <- requireNamespace("treestats", quietly = TRUE) && utils::packageVersion("treestats") >= "1.71.13"   # the statistics of the networks
 fmt <- function(x, d = 3) formatC(signif(x, d), digits = d, format = "g")
 pct <- function(x) paste0(round(100 * x), "%")
 med <- function(fit, p) fit$summary$median[fit$summary$parameter == p]
 ci  <- function(fit, p) paste0(fmt(fit$summary$lower[fit$summary$parameter == p]), " to ", fmt(fit$summary$upper[fit$summary$parameter == p]))
 # a PBD_NN call that is run here if a trained model is installed on the computer that builds this document, and is otherwise taken from the stored results
+# (this document shows version 1 of the networks: only that version is used here)
 nn_or_stored <- function(tree, type, stored_fit) {
-  fit <- tryCatch(suppressWarnings(PBD_NN(tree, type = type, seed = 1, n_draws = 2000)), error = function(e) NULL)
+  f <- file.path(PBD:::pbd_nn_model_dir(), paste0("PBD_NN_", type, "_v1.rds"))
+  fit <- if (length(f) == 1 && file.exists(f)) tryCatch(suppressWarnings(PBD_NN(tree, type = type, model = f, seed = 1, n_draws = 2000)),
+                                                        error = function(e) NULL) else NULL
   if (is.null(fit)) structure(stored_fit, live = FALSE) else structure(fit, live = TRUE)
 }
 # one colour per method in all figures (and a different line type or marker, so that colour is never the only cue)
@@ -84,6 +87,8 @@ pbd_nn_download_model("equal_b")          # and/or "full"
 ```
 
 The function copies the file `PBD_NN_<type>_v<version>.rds` from the folder `models` of the GitHub repository of PBD and keeps it only if its checksum is the one stored in the package. `PBD_NN()` never downloads anything by itself: without the argument `model` it uses the newest version of the model of the requested type in the folder of the option `PBD.model_dir` (or, if that option is not set, in the folder `tools::R_user_dir("PBD", "data")`), and it stops with a message if there is none.
+
+**Versions.** Since PBD 1.8.2 `pbd_nn_download_model()` gives version 2 of the networks by default: trained on 20 million trees per model with 10 to 1,000 tips and a wider prior (central 95% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10). Version 1 was trained on 4 million trees per model with 10 to 500 tips, initiation rates from 1 and a completion rate from 0.1. **This document shows version 1** (`pbd_nn_download_model("equal_b", version = "v1")`): its numbers and figures are those of version 1. The validation of version 2 and its comparison with maximum likelihood are in the folder `models/training/results_v2` of the repository. In one corner of the prior of version 2 (initiation rate above 15 and completion rate below 0.003 per crown age) some training trees are missing, and `PBD_NN()` warns when the posterior lies there (see `?PBD_NN`).
 
 The argument `model` also takes a file name or a model object. A model file is read every time `PBD_NN()` is called; to analyse many trees, read it once:
 

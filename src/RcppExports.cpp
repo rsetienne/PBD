@@ -28,8 +28,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // pbd_sim_fast_cpp
-List pbd_sim_fast_cpp(NumericVector pars, double age, int cond, int sampling, double max_lineages, double max_species, double maxtries, double time_limit, bool return_L);
-RcppExport SEXP _PBD_pbd_sim_fast_cpp(SEXP parsSEXP, SEXP ageSEXP, SEXP condSEXP, SEXP samplingSEXP, SEXP max_lineagesSEXP, SEXP max_speciesSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP return_LSEXP) {
+List pbd_sim_fast_cpp(NumericVector pars, double age, int cond, int sampling, double max_lineages, double max_species, double species_stop, double maxtries, double time_limit, bool full, double max_full, bool return_L, bool full_tree, bool audit, bool early_reject, NumericVector early_n0);
+RcppExport SEXP _PBD_pbd_sim_fast_cpp(SEXP parsSEXP, SEXP ageSEXP, SEXP condSEXP, SEXP samplingSEXP, SEXP max_lineagesSEXP, SEXP max_speciesSEXP, SEXP species_stopSEXP, SEXP maxtriesSEXP, SEXP time_limitSEXP, SEXP fullSEXP, SEXP max_fullSEXP, SEXP return_LSEXP, SEXP full_treeSEXP, SEXP auditSEXP, SEXP early_rejectSEXP, SEXP early_n0SEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -39,17 +39,24 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type sampling(samplingSEXP);
     Rcpp::traits::input_parameter< double >::type max_lineages(max_lineagesSEXP);
     Rcpp::traits::input_parameter< double >::type max_species(max_speciesSEXP);
+    Rcpp::traits::input_parameter< double >::type species_stop(species_stopSEXP);
     Rcpp::traits::input_parameter< double >::type maxtries(maxtriesSEXP);
     Rcpp::traits::input_parameter< double >::type time_limit(time_limitSEXP);
+    Rcpp::traits::input_parameter< bool >::type full(fullSEXP);
+    Rcpp::traits::input_parameter< double >::type max_full(max_fullSEXP);
     Rcpp::traits::input_parameter< bool >::type return_L(return_LSEXP);
-    rcpp_result_gen = Rcpp::wrap(pbd_sim_fast_cpp(pars, age, cond, sampling, max_lineages, max_species, maxtries, time_limit, return_L));
+    Rcpp::traits::input_parameter< bool >::type full_tree(full_treeSEXP);
+    Rcpp::traits::input_parameter< bool >::type audit(auditSEXP);
+    Rcpp::traits::input_parameter< bool >::type early_reject(early_rejectSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type early_n0(early_n0SEXP);
+    rcpp_result_gen = Rcpp::wrap(pbd_sim_fast_cpp(pars, age, cond, sampling, max_lineages, max_species, species_stop, maxtries, time_limit, full, max_full, return_L, full_tree, audit, early_reject, early_n0));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
     {"_PBD_pbd_integrate_odeint", (DL_FUNC) &_PBD_pbd_integrate_odeint, 6},
-    {"_PBD_pbd_sim_fast_cpp", (DL_FUNC) &_PBD_pbd_sim_fast_cpp, 9},
+    {"_PBD_pbd_sim_fast_cpp", (DL_FUNC) &_PBD_pbd_sim_fast_cpp, 16},
     {NULL, NULL, 0}
 };
 

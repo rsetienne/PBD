@@ -1,10 +1,17 @@
+# the oldest treestats that computes all statistics of the networks under their names (1.71.10 added mean_inv_branch_dist,
+# 1.71.13 renamed blum to sshape in calc_all_stats()); keep in step with Suggests in DESCRIPTION
+pbd_nn_min_treestats <- "1.71.13"
+
 #' Summary statistics of a tree for the neural network of PBD_NN
 #'
 #' Computes the summary statistics of a reconstructed tree that are the input
 #' of \code{\link{PBD_NN}}: all statistics of the package \pkg{treestats}
 #' (\code{treestats::calc_all_stats()}, see Janzen & Etienne 2024) of the tree
 #' scaled to a crown age of 1, except the crown age and the tree height (which
-#' are then 1), each transformed with \code{sign(x) * log(1 + abs(x))}.
+#' are then 1), each transformed with \code{sign(x) * log(1 + abs(x))}. It needs
+#' \pkg{treestats} 1.71.13 or newer (older versions do not compute
+#' \code{mean_inv_branch_dist} and call \code{sshape} \code{blum}); the networks
+#' were trained with \pkg{treestats} 1.71.13.
 #'
 #' The tree is scaled to a crown age of 1, so the statistics do not depend on
 #' the time unit; the parameters that \code{PBD_NN} estimates are per crown age
@@ -38,6 +45,10 @@
 pbd_nn_features <- function(phy, stat_names = pbd_nn_feature_names()) {
   if (!requireNamespace("treestats", quietly = TRUE)) {
     stop("pbd_nn_features() needs the package 'treestats' (install.packages(\"treestats\"))")
+  }
+  if (utils::packageVersion("treestats") < pbd_nn_min_treestats) {
+    stop("pbd_nn_features() and PBD_NN() need treestats ", pbd_nn_min_treestats, " or newer; you have ",
+         as.character(utils::packageVersion("treestats")), ". Update it with install.packages(\"treestats\")", call. = FALSE)
   }
   phy <- pbd_nn_prepare_tree(phy)
   crown_age <- attr(phy, "crown_age")

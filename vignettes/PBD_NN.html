@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Rampal S. Etienne" />
+
+
+<title>PBD_NN: estimating the rates of the protracted birth-death model with a neural network</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">PBD_NN: estimating the rates of the
+protracted birth-death model with a neural network</h1>
+<h4 class="author">Rampal S. Etienne</h4>
+<h4 class="date">Package version 1.7.1</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#what-the-neural-network-does" id="toc-what-the-neural-network-does">1. What the neural network
+does</a></li>
+<li><a href="#two-models" id="toc-two-models">2. Two models</a></li>
+<li><a href="#getting-started" id="toc-getting-started">3. Getting
+started</a></li>
+<li><a href="#a-tree-to-work-with" id="toc-a-tree-to-work-with">4. A
+tree to work with</a></li>
+<li><a href="#estimating-the-rates-with-pbd_nn" id="toc-estimating-the-rates-with-pbd_nn">5. Estimating the rates with
+<code>PBD_NN()</code></a></li>
+<li><a href="#working-with-the-result" id="toc-working-with-the-result">6. Working with the result</a></li>
+<li><a href="#units-of-time-crown-age-and-several-trees" id="toc-units-of-time-crown-age-and-several-trees">7. Units of time,
+crown age and several trees</a></li>
+<li><a href="#comparison-with-maximum-likelihood-on-one-tree" id="toc-comparison-with-maximum-likelihood-on-one-tree">8. Comparison
+with maximum likelihood on one tree</a>
+<ul>
+<li><a href="#the-maximum-likelihood-estimate" id="toc-the-maximum-likelihood-estimate">8.1 The maximum likelihood
+estimate</a></li>
+<li><a href="#profile-likelihoods-the-estimate-is-one-point-on-a-ridge" id="toc-profile-likelihoods-the-estimate-is-one-point-on-a-ridge">8.2
+Profile likelihoods: the estimate is one point on a ridge</a></li>
+<li><a href="#the-posterior-of-the-likelihood" id="toc-the-posterior-of-the-likelihood">8.3 The posterior of the
+likelihood</a></li>
+<li><a href="#the-networks-estimates-as-starting-values" id="toc-the-networks-estimates-as-starting-values">8.4 The network’s
+estimates as starting values</a></li>
+</ul></li>
+<li><a href="#comparison-on-100-trees-with-the-same-rates" id="toc-comparison-on-100-trees-with-the-same-rates">9. Comparison on
+100 trees with the same rates</a></li>
+<li><a href="#comparison-on-trees-with-rates-drawn-from-the-prior" id="toc-comparison-on-trees-with-rates-drawn-from-the-prior">10.
+Comparison on trees with rates drawn from the prior</a></li>
+<li><a href="#different-speciation-initiation-rates" id="toc-different-speciation-initiation-rates">11. Different
+speciation-initiation rates</a></li>
+<li><a href="#using-your-own-data" id="toc-using-your-own-data">12.
+Using your own data</a></li>
+<li><a href="#reproducing-the-stored-results" id="toc-reproducing-the-stored-results">13. Reproducing the stored
+results</a></li>
+</ul>
+</div>
+
+<style>
+p.caption, caption { text-align: left; padding-left: 2em; padding-right: 2em; }
+</style>
+<div id="what-the-neural-network-does" class="section level2">
+<h2>1. What the neural network does</h2>
+<p>In the protracted birth-death model (Etienne &amp; Rosindell 2012) a
+new species does not arise in an instant. A <em>good</em> species (or an
+<em>incipient</em> one) initiates an incipient species, which becomes a
+good species only when the speciation is completed, after a waiting
+time. Good and incipient species can go extinct. The likelihood of a
+reconstructed tree under this model (Lambert et al. 2015; Etienne et
+al. 2014; <code>pbd_loglik()</code>, <code>pbd_ML()</code>) is available
+only when good and incipient species initiate new incipient species at
+the same rate. <code>PBD_NN()</code> estimates the rates with a trained
+neural network instead, also for the model in which these two rates
+differ, and it gives the uncertainty of the estimates as a posterior
+distribution.</p>
+<table>
+<colgroup>
+<col width="37%" />
+<col width="62%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">What</th>
+<th align="left">Function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">simulate the exact protracted process and the tree of
+one representative per species, fast</td>
+<td align="left"><code>pbd_sim_fast()</code></td>
+</tr>
+<tr class="even">
+<td align="left">the summary statistics of a tree that the network
+uses</td>
+<td align="left"><code>pbd_nn_features()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">download a trained network (once)</td>
+<td align="left"><code>pbd_nn_download_model()</code></td>
+</tr>
+<tr class="even">
+<td align="left">estimate the rates from one tree, with their
+uncertainty</td>
+<td align="left"><code>PBD_NN()</code></td>
+</tr>
+<tr class="odd">
+<td align="left">look at the result</td>
+<td align="left"><code>print()</code>, <code>summary()</code>,
+<code>plot()</code> of the result of <code>PBD_NN()</code></td>
+</tr>
+<tr class="even">
+<td align="left">maximum likelihood (equal initiation rates only)</td>
+<td align="left"><code>pbd_ML()</code>, <code>pbd_loglik()</code></td>
+</tr>
+</tbody>
+</table>
+<p>This vignette first shows how to use the networks (Sections 3 to 7),
+then compares them with maximum likelihood where the likelihood exists,
+on one tree (Section 8), on 100 trees with the same rates (Section 9)
+and on 2,000 trees with rates drawn from the prior (Section 10), and
+finally turns to the model with different initiation rates (Section 11)
+and to your own data (Section 12).</p>
+</div>
+<div id="two-models" class="section level2">
+<h2>2. Two models</h2>
+<table>
+<colgroup>
+<col width="29%" />
+<col width="25%" />
+<col width="44%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left"><code>type</code></th>
+<th align="left">rates</th>
+<th align="left">likelihood</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>&quot;full&quot;</code></td>
+<td align="left"><code>b_g</code> (speciation initiation by good
+species), <code>b_i</code> (by incipient species), <code>lambda</code>
+(speciation completion), <code>mu_g</code>, <code>mu_i</code>
+(extinction of good and of incipient species)</td>
+<td align="left">none</td>
+</tr>
+<tr class="even">
+<td align="left"><code>&quot;equal_b&quot;</code></td>
+<td align="left"><code>b</code> (= <code>b_g</code> = <code>b_i</code>),
+<code>lambda</code>, <code>mu_g</code>, <code>mu_i</code></td>
+<td align="left"><code>pbd_loglik()</code> with
+<code>pars1 = c(b, mu_g, lambda, mu_i)</code></td>
+</tr>
+</tbody>
+</table>
+<p>A trained network exists for each. The rates are estimated per crown
+age and returned per unit of your own time. Besides the rates,
+<code>PBD_NN()</code> reports the mean duration of speciation
+(<code>durspec_mean</code>, the mean time from initiation to completion,
+as <code>pbd_durspec_mean()</code>), and for the full model the ratio
+<code>b_i / b_g</code> and the posterior probability that
+<code>b_i &gt; b_g</code>.</p>
+</div>
+<div id="getting-started" class="section level2">
+<h2>3. Getting started</h2>
+<p><code>PBD_NN()</code> needs the package treestats for the summary
+statistics (<code>install.packages(&quot;treestats&quot;)</code>) and a trained
+network. The trained networks are about 5 MB each and are not part of
+the package. You download one once, to a folder that you choose:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">options</span>(<span class="at">PBD.model_dir =</span> <span class="st">&quot;~/PBD_models&quot;</span>)   <span class="co"># a folder of your choice; put this line in your .Rprofile to keep it</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">pbd_nn_download_model</span>(<span class="st">&quot;equal_b&quot;</span>)          <span class="co"># and/or &quot;full&quot;</span></span></code></pre></div>
+<p>The function copies the file
+<code>PBD_NN_&lt;type&gt;_v&lt;version&gt;.rds</code> from the folder
+<code>models</code> of the GitHub repository of PBD and keeps it only if
+its checksum is the one stored in the package. <code>PBD_NN()</code>
+never downloads anything by itself: without the argument
+<code>model</code> it uses the newest version of the model of the
+requested type in the folder of the option <code>PBD.model_dir</code>
+(or, if that option is not set, in the folder
+<code>tools::R_user_dir(&quot;PBD&quot;, &quot;data&quot;)</code>), and it stops with a
+message if there is none.</p>
+<p>The argument <code>model</code> also takes a file name or a model
+object. A model file is read every time <code>PBD_NN()</code> is called;
+to analyse many trees, read it once:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>m_eq <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(<span class="fu">getOption</span>(<span class="st">&quot;PBD.model_dir&quot;</span>), <span class="st">&quot;PBD_NN_equal_b_v1.rds&quot;</span>))</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">PBD_NN</span>(tree, <span class="at">type =</span> <span class="st">&quot;equal_b&quot;</span>, <span class="at">model =</span> m_eq)</span></code></pre></div>
+</div>
+<div id="a-tree-to-work-with" class="section level2">
+<h2>4. A tree to work with</h2>
+<p><code>pbd_sim_fast()</code> simulates the same process as
+<code>pbd_sim()</code>, but many times faster, and returns the tree of
+one random extant member of every species. Its rates are in the order of
+<code>pbd_sim()</code>: <code>b_g</code>, <code>lambda</code>,
+<code>b_i</code>, <code>mu_g</code>, <code>mu_i</code>. We simulate a
+clade of crown age 10 (say, million years) in which good and incipient
+species initiate at the same rate, so that maximum likelihood applies as
+well:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>pars1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">b_g =</span> <span class="fl">0.5</span>, <span class="at">lambda =</span> <span class="fl">0.3</span>, <span class="at">b_i =</span> <span class="fl">0.5</span>, <span class="at">mu_g =</span> <span class="fl">0.05</span>, <span class="at">mu_i =</span> <span class="fl">0.05</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>sim1 <span class="ot">&lt;-</span> <span class="fu">pbd_sim_fast</span>(pars1, <span class="at">age =</span> <span class="dv">10</span>)</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>tree1 <span class="ot">&lt;-</span> sim1<span class="sc">$</span>tree</span></code></pre></div>
+<p>The tree has 68 species. At the present the clade has 66 good and 77
+incipient lineages; each species is represented in the tree by one
+random extant member (good or incipient), and its other members are not
+in the tree. With these rates the mean duration of speciation is 1.93
+(<code>pbd_durspec_mean(c(0.5, 0.3, 0.05))</code>).</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="fu">plot</span>(tree1, <span class="at">show.tip.label =</span> <span class="cn">FALSE</span>); ape<span class="sc">::</span><span class="fu">axisPhylo</span>()</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="The simulated tree (68 species, crown age 10)." src="data:image/png;base64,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" alt="The simulated tree (68 species, crown age 10)." width="100%" />
+<p class="caption">
+The simulated tree (68 species, crown age 10).
+</p>
+</div>
+</div>
+<div id="estimating-the-rates-with-pbd_nn" class="section level2">
+<h2>5. Estimating the rates with <code>PBD_NN()</code></h2>
+<p><strong>How it works.</strong> The tree is scaled to a crown age of 1
+and summarized by 69 numbers, all statistics of the package treestats
+(Janzen &amp; Etienne 2024) except the crown age and the tree height
+(<code>pbd_nn_features()</code>). A neural network that was trained on 4
+million simulated trees per model turns these numbers into a
+<em>posterior distribution</em> of the rates: a set of draws that shows
+which values are plausible given this tree. The posterior is relative to
+the prior of the training, which is broad: lognormal, with a central 95%
+interval of 1 to 100 for the speciation-initiation rates, 0.1 to 100 for
+the completion rate and 0.01 to 10 for the extinction rates, all per
+crown age (<code>PBD_NN()</code> returns the prior in the element
+<code>prior</code>). The networks work for trees with 10 to 500 tips
+that include all extant species.</p>
+<p>One call is enough:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>fit_eq <span class="ot">&lt;-</span> <span class="fu">PBD_NN</span>(tree1, <span class="at">type =</span> <span class="st">&quot;equal_b&quot;</span>, <span class="at">seed =</span> <span class="dv">1</span>, <span class="at">n_draws =</span> <span class="dv">2000</span>)</span></code></pre></div>
+<p>No trained model is installed on the computer that built this
+document, so the result that was made in advance with exactly this call
+is shown. It took 1.1 seconds when the stored results were made. The
+result gives, for every rate, the posterior median, mean and the 95%
+credible interval, per unit of time:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>fit_eq</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; PBD_NN (equal_b model): tree with 68 tips, crown age 10</span></span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="co">#&gt; posterior median, mean and 95% interval;</span></span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; rates per unit of time, durspec_mean (mean duration of speciation) in units of time:</span></span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="co">#&gt;     parameter median   mean   lower upper</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a><span class="co">#&gt;             b 0.5104 0.5384 0.34052 0.950</span></span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a><span class="co">#&gt;        lambda 0.2940 0.3420 0.10828 0.864</span></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="co">#&gt;          mu_g 0.0251 0.0834 0.00101 0.560</span></span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt;          mu_i 0.0310 0.1008 0.00105 0.671</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="co">#&gt;  durspec_mean 1.8989 1.8903 0.90092 2.859</span></span></code></pre></div>
+<p>The arguments of <code>PBD_NN()</code>:</p>
+<table>
+<colgroup>
+<col width="35%" />
+<col width="32%" />
+<col width="32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">argument</th>
+<th align="left">meaning</th>
+<th align="left">default</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left"><code>phy</code></td>
+<td align="left">the tree: class <code>phylo</code> or a Newick
+string</td>
+<td align="left"></td>
+</tr>
+<tr class="even">
+<td align="left"><code>type</code></td>
+<td align="left"><code>&quot;full&quot;</code> or <code>&quot;equal_b&quot;</code></td>
+<td align="left"><code>&quot;full&quot;</code></td>
+</tr>
+<tr class="odd">
+<td align="left"><code>crown_age</code></td>
+<td align="left">the crown age in your unit of time (Section 7)</td>
+<td align="left">the crown age of the tree</td>
+</tr>
+<tr class="even">
+<td align="left"><code>model</code></td>
+<td align="left">the trained model: a file name or a model object</td>
+<td align="left">the downloaded model (Section 3)</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>n_draws</code></td>
+<td align="left">the number of posterior draws</td>
+<td align="left">10000</td>
+</tr>
+<tr class="even">
+<td align="left"><code>level</code></td>
+<td align="left">the credible level of the intervals in the summary</td>
+<td align="left">0.95</td>
+</tr>
+<tr class="odd">
+<td align="left"><code>seed</code></td>
+<td align="left">a seed of the random number generator, for draws that
+can be repeated</td>
+<td align="left">none</td>
+</tr>
+<tr class="even">
+<td align="left"><code>check</code></td>
+<td align="left">check that the tree is within what the training covers
+(Section 6)</td>
+<td align="left"><code>TRUE</code></td>
+</tr>
+</tbody>
+</table>
+<p>We asked for 2000 draws to keep this document small.
+<code>plot(fit_eq)</code> shows, for every rate, the posterior
+(histogram) against the prior (dashed line), on a logarithmic scale and
+per crown age. Where the histogram is much narrower than the prior, the
+tree is informative about that rate:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">plot</span>(fit_eq)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="plot(fit_eq): posterior of every rate (histograms) and the prior (dashed), log10 of the rate per crown age." src="data:image/png;base64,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" alt="plot(fit_eq): posterior of every rate (histograms) and the prior (dashed), log10 of the rate per crown age." width="100%" />
+<p class="caption">
+plot(fit_eq): posterior of every rate (histograms) and the prior
+(dashed), log10 of the rate per crown age.
+</p>
+</div>
+<p>The tree says much about the speciation-initiation rate and the
+completion rate, and little about the extinction rates: their posteriors
+are almost as wide as the prior. This is not a problem of this tree;
+Section 10 shows that it is so for most trees, and Section 8 shows that
+the likelihood has the same problem.</p>
+</div>
+<div id="working-with-the-result" class="section level2">
+<h2>6. Working with the result</h2>
+<p><strong>The summary.</strong> <code>summary(fit_eq)</code> returns
+the table that <code>print()</code> shows, as a data frame, with one
+more column: <code>median_per_crown_age</code>, the medians with the
+crown age as the unit of time (for <code>durspec_mean</code> this is the
+duration as a fraction of the crown age).</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">summary</span>(fit_eq)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt;      parameter     median       mean       lower     upper median_per_crown_age</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="co">#&gt; 1            b 0.51044816 0.53837114 0.340515995 0.9503008            5.1044816</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; 2       lambda 0.29403337 0.34202874 0.108281324 0.8644793            2.9403337</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a><span class="co">#&gt; 3         mu_g 0.02511685 0.08344454 0.001008522 0.5596009            0.2511685</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a><span class="co">#&gt; 4         mu_i 0.03099402 0.10077632 0.001047129 0.6709498            0.3099402</span></span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="co">#&gt; 5 durspec_mean 1.89890314 1.89025785 0.900920145 2.8588912            0.1898903</span></span></code></pre></div>
+<p><strong>The posterior draws.</strong> <code>fit_eq$draws</code> is a
+matrix with one row per draw and one column per rate, <em>per crown
+age</em>. Divide by the crown age for rates per unit of time. Every
+question about the rates is answered by counting draws:</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>draws <span class="ot">&lt;-</span> fit_eq<span class="sc">$</span>draws <span class="sc">/</span> fit_eq<span class="sc">$</span>crown_age          <span class="co"># rates per unit of time</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a><span class="fu">head</span>(draws, <span class="dv">3</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="co">#&gt;              b    lambda        mu_g        mu_i</span></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co">#&gt; [1,] 0.4652376 0.1641356 0.028633610 0.002793843</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a><span class="co">#&gt; [2,] 0.6778752 0.1774022 0.082760050 0.051555428</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="co">#&gt; [3,] 0.5909686 0.3986666 0.008846262 0.123957578</span></span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="fu">quantile</span>(draws[, <span class="st">&quot;lambda&quot;</span>], <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.5</span>, <span class="fl">0.95</span>))   <span class="co"># median and 90% interval of the completion rate</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a><span class="co">#&gt;        5%       50%       95% </span></span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co">#&gt; 0.1291661 0.2940334 0.7273756</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="fu">mean</span>(draws[, <span class="st">&quot;lambda&quot;</span>] <span class="sc">&lt;</span> <span class="fl">0.5</span>)                      <span class="co"># posterior probability that lambda &lt; 0.5</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="co">#&gt; [1] 0.8465</span></span></code></pre></div>
+<p><strong>Derived quantities.</strong> A function of the rates has its
+posterior in the values of the function for the draws. For example the
+median (instead of the mean) duration of speciation, and the probability
+that it is longer than one unit of time:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>ds_median <span class="ot">&lt;-</span> <span class="fu">apply</span>(draws, <span class="dv">1</span>, <span class="cf">function</span>(r) <span class="fu">pbd_durspec_quantile</span>(<span class="fu">c</span>(r[[<span class="st">&quot;b&quot;</span>]], r[[<span class="st">&quot;lambda&quot;</span>]], r[[<span class="st">&quot;mu_i&quot;</span>]]), <span class="fl">0.5</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a><span class="fu">quantile</span>(ds_median, <span class="fu">c</span>(<span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span>))</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="co">#&gt;      2.5%       50%     97.5% </span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co">#&gt; 0.6689315 1.5490637 2.5607609</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a><span class="fu">mean</span>(ds_median <span class="sc">&gt;</span> <span class="dv">1</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a><span class="co">#&gt; [1] 0.877</span></span></code></pre></div>
+<p><strong>How the rates depend on each other.</strong>
+<code>plot(fit_eq, which = &quot;pairs&quot;)</code> shows the draws of every pair
+of rates:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">plot</span>(fit_eq, <span class="at">which =</span> <span class="st">&quot;pairs&quot;</span>)</span></code></pre></div>
+<div class="figure" style="text-align: center">
+&lt;img src=“D:Drive_NN_files/figure-html/nn-pairs-1.png”
+alt=“plot(fit_eq, which =”pairs”): the posterior draws of every pair of
+rates (log10, per crown age).” width=“75%” /&gt;
+<p class="caption">
+plot(fit_eq, which = “pairs”): the posterior draws of every pair of
+rates (log10, per crown age).
+</p>
+</div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cor</span>(<span class="fu">log</span>(fit_eq<span class="sc">$</span>draws)), <span class="dv">2</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co">#&gt;            b lambda  mu_g  mu_i</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co">#&gt; b       1.00  -0.76  0.22  0.49</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="co">#&gt; lambda -0.76   1.00 -0.10 -0.20</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co">#&gt; mu_g    0.22  -0.10  1.00  0.02</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a><span class="co">#&gt; mu_i    0.49  -0.20  0.02  1.00</span></span></code></pre></div>
+<p>The initiation rate and the completion rate are strongly negatively
+correlated (-0.76): the tree tells more about their combination than
+about each of them. A faster initiation goes with a slower completion,
+and, at high initiation rates, with a higher extinction rate of
+incipient species (the bend in the panel of <code>b</code> and
+<code>mu_i</code>). Section 8 shows that the likelihood has the same
+structure, in a more extreme form.</p>
+<p><strong>How much did the tree tell?</strong> Compare the spread of
+the posterior with that of the prior, both on the log scale:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">apply</span>(<span class="fu">log</span>(fit_eq<span class="sc">$</span>draws), <span class="dv">2</span>, sd) <span class="sc">/</span> fit_eq<span class="sc">$</span>prior<span class="sc">$</span>sdlog[<span class="fu">colnames</span>(fit_eq<span class="sc">$</span>draws)], <span class="dv">2</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a><span class="co">#&gt;      b lambda   mu_g   mu_i </span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt;   0.22   0.30   0.93   0.96</span></span></code></pre></div>
+<p>A value of 1 means that the tree told nothing about that rate; here
+the posterior of <code>b</code> is about 5 times narrower than the
+prior, those of the extinction rates hardly narrower.</p>
+<p><strong>Checks.</strong> <code>PBD_NN()</code> stops if the tree has
+fewer than 10 or more than 500 tips, the range of the training trees.
+For a tree with 6 tips:</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">PBD_NN</span>(ape<span class="sc">::</span><span class="fu">rcoal</span>(<span class="dv">6</span>), <span class="at">type =</span> <span class="st">&quot;equal_b&quot;</span>)</span></code></pre></div>
+<p>stops with the message “the tree has 6 tips; the network was trained
+on trees with 10 to 500 tips”.</p>
+<p>It warns (the warnings are also in <code>fit_eq$warnings</code>) when
+a summary statistic of the tree is outside the range of the training
+trees, when the combination of statistics is unusual for the training
+trees, when more than 1% of the posterior draws fall outside the region
+that the prior can reach (the share is in
+<code>fit_eq$share_outside</code>), or when your version of treestats
+differs from that of the training. Take such a warning seriously: the
+network has not learnt what to do with such a tree.
+<code>check = FALSE</code> switches all these checks off (and allows
+trees outside the range of 10 to 500 tips); the result is then at your
+own risk. For this tree there were no warnings:
+<code>fit_eq$warnings</code> is empty.</p>
+</div>
+<div id="units-of-time-crown-age-and-several-trees" class="section level2">
+<h2>7. Units of time, crown age and several trees</h2>
+<p><strong>Units of time.</strong> The network sees the tree only after
+scaling it to a crown age of 1, so the unit of time of the branch
+lengths does not matter: the posterior draws per crown age are the same,
+and only the division by the crown age changes. With the branch lengths
+in thousands of years instead of millions:</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>tree1_ky <span class="ot">&lt;-</span> tree1</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>tree1_ky<span class="sc">$</span>edge.length <span class="ot">&lt;-</span> tree1_ky<span class="sc">$</span>edge.length <span class="sc">*</span> <span class="dv">1000</span>   <span class="co"># the same tree, in thousands of years</span></span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">pbd_nn_features</span>(tree1), <span class="fu">pbd_nn_features</span>(tree1_ky), <span class="at">check.attributes =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+<p>so <code>PBD_NN(tree1_ky, ...)</code> gives the same draws (with the
+same seed) and rates per thousand years that are 1000 times smaller.</p>
+<p><strong><code>crown_age</code>.</strong> If the branch lengths are
+not in your unit of time, for example because the tree was scaled to a
+height of 1, give the crown age in your unit with
+<code>crown_age</code>:</p>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>tree1_rel <span class="ot">&lt;-</span> tree1</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>tree1_rel<span class="sc">$</span>edge.length <span class="ot">&lt;-</span> tree1_rel<span class="sc">$</span>edge.length <span class="sc">/</span> <span class="fu">max</span>(ape<span class="sc">::</span><span class="fu">branching.times</span>(tree1))   <span class="co"># height 1</span></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="fu">PBD_NN</span>(tree1_rel, <span class="at">type =</span> <span class="st">&quot;equal_b&quot;</span>, <span class="at">crown_age =</span> <span class="dv">10</span>, <span class="at">seed =</span> <span class="dv">1</span>, <span class="at">n_draws =</span> <span class="dv">2000</span>)     <span class="co"># the same as fit_eq</span></span></code></pre></div>
+<p><code>crown_age</code> must be one finite, positive number.</p>
+<p><strong>Several trees.</strong> If you have a sample of trees, for
+example from the posterior of a Bayesian dating analysis, run
+<code>PBD_NN()</code> on every tree and pool the draws (per unit of
+time, if the crown ages differ). The pooled draws include the
+uncertainty of the tree:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a>trees <span class="ot">&lt;-</span> ape<span class="sc">::</span><span class="fu">read.nexus</span>(<span class="st">&quot;posterior_trees.nex&quot;</span>)          <span class="co"># e.g. 100 dated trees</span></span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>m_eq <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(<span class="fu">getOption</span>(<span class="st">&quot;PBD.model_dir&quot;</span>), <span class="st">&quot;PBD_NN_equal_b_v1.rds&quot;</span>))   <span class="co"># read the model once</span></span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">lapply</span>(trees, PBD_NN, <span class="at">type =</span> <span class="st">&quot;equal_b&quot;</span>, <span class="at">model =</span> m_eq, <span class="at">n_draws =</span> <span class="dv">1000</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a>pooled <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(fits, <span class="cf">function</span>(f) f<span class="sc">$</span>draws <span class="sc">/</span> f<span class="sc">$</span>crown_age))</span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a><span class="fu">apply</span>(pooled, <span class="dv">2</span>, quantile, <span class="fu">c</span>(<span class="fl">0.025</span>, <span class="fl">0.5</span>, <span class="fl">0.975</span>))</span></code></pre></div>
+</div>
+<div id="comparison-with-maximum-likelihood-on-one-tree" class="section level2">
+<h2>8. Comparison with maximum likelihood on one tree</h2>
+<p>With equal initiation rates the likelihood is available, so the same
+tree can be analysed with maximum likelihood, with profile likelihoods
+and with a posterior computed from the likelihood itself.</p>
+<div id="the-maximum-likelihood-estimate" class="section level3">
+<h3>8.1 The maximum likelihood estimate</h3>
+<p>We estimate all four rates of the likelihood (<code>b</code>,
+<code>mu_1</code> = <code>mu_g</code>, <code>lambda_1</code> =
+<code>lambda</code>, <code>mu_2</code> = <code>mu_i</code>),
+conditioning on the survival of the crown:</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>brts1 <span class="ot">&lt;-</span> ape<span class="sc">::</span><span class="fu">branching.times</span>(tree1)</span>
+<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>ml1 <span class="ot">&lt;-</span> <span class="fu">pbd_ML</span>(brts1, <span class="at">initparsopt =</span> <span class="fu">c</span>(<span class="fl">0.4</span>, <span class="fl">0.1</span>, <span class="fl">0.4</span>, <span class="fl">0.1</span>), <span class="at">idparsopt =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">exteq =</span> <span class="dv">0</span>,</span>
+<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>              <span class="at">cond =</span> <span class="dv">1</span>, <span class="at">btorph =</span> <span class="dv">1</span>, <span class="at">soc =</span> <span class="dv">2</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>ml1 <span class="ot">&lt;-</span> stored<span class="sc">$</span>ml1<span class="sc">$</span>fit</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>ml1</span>
+<span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a><span class="co">#&gt;           b        mu_1  lambda_1      mu_2   loglik df conv</span></span>
+<span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a><span class="co">#&gt; 1 0.5735857 0.003091511 0.2879408 0.2231938 -142.495  4    0</span></span></code></pre></div>
+<p>(This took 1.5 seconds; the result is stored with this document.)
+Maximum likelihood gives one value per rate and no measure of
+uncertainty. Here it puts the extinction rate of good species at almost
+zero (0.00309) and that of incipient species at 0.223, while both true
+values are 0.05.</p>
+</div>
+<div id="profile-likelihoods-the-estimate-is-one-point-on-a-ridge" class="section level3">
+<h3>8.2 Profile likelihoods: the estimate is one point on a ridge</h3>
+<p>A profile likelihood shows how well the data determine one rate: the
+rate is fixed at a series of values, the other rates are optimized for
+each value, and the maximized log-likelihood is plotted against the
+fixed value. The values whose log-likelihood is within 1.92 (half the
+95% quantile of a chi-square distribution with one degree of freedom) of
+the maximum form the likelihood-ratio 95% confidence interval. For
+<code>b</code>:</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a>ml_est <span class="ot">&lt;-</span> <span class="fu">c</span>(ml1<span class="sc">$</span>b, ml1<span class="sc">$</span>mu_1, ml1<span class="sc">$</span>lambda_1, ml1<span class="sc">$</span>mu_2)   <span class="co"># in the order of pbd_ML: b, mu_1, lambda_1, mu_2</span></span>
+<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>b_grid <span class="ot">&lt;-</span> <span class="fu">exp</span>(<span class="fu">seq</span>(<span class="fu">log</span>(<span class="fl">0.2</span>), <span class="fu">log</span>(<span class="dv">50</span>), <span class="at">length.out =</span> <span class="dv">30</span>))</span>
+<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>profile_b <span class="ot">&lt;-</span> <span class="fu">sapply</span>(b_grid, <span class="cf">function</span>(b) {</span>
+<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>  <span class="fu">pbd_ML</span>(brts1, <span class="at">initparsopt =</span> ml_est[<span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>], <span class="at">idparsopt =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">idparsfix =</span> <span class="dv">1</span>, <span class="at">parsfix =</span> b,</span>
+<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>         <span class="at">exteq =</span> <span class="dv">0</span>, <span class="at">cond =</span> <span class="dv">1</span>, <span class="at">btorph =</span> <span class="dv">1</span>, <span class="at">soc =</span> <span class="dv">2</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>loglik</span>
+<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>})</span></code></pre></div>
+<p>The stored profiles (made in the same way, also starting every fit
+from the optimum at the previous value; for the mean duration of
+speciation the completion rate was solved from the duration and the
+other rates) are:</p>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Profile log-likelihoods (orange line; relative to the highest log-likelihood found) of the four rates and of the mean duration of speciation on tree 1, per unit of time. Triangle: maximum likelihood estimate. Dotted line: -1.92, the limit of the likelihood-ratio 95% confidence interval. Blue band: the 95% credible interval of the equal_b network. Dashed line: the true value. Values below -12 are drawn at -12." src="data:image/png;base64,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" alt="Profile log-likelihoods (orange line; relative to the highest log-likelihood found) of the four rates and of the mean duration of speciation on tree 1, per unit of time. Triangle: maximum likelihood estimate. Dotted line: -1.92, the limit of the likelihood-ratio 95% confidence interval. Blue band: the 95% credible interval of the equal_b network. Dashed line: the true value. Values below -12 are drawn at -12." width="100%" />
+<p class="caption">
+Profile log-likelihoods (orange line; relative to the highest
+log-likelihood found) of the four rates and of the mean duration of
+speciation on tree 1, per unit of time. Triangle: maximum likelihood
+estimate. Dotted line: -1.92, the limit of the likelihood-ratio 95%
+confidence interval. Blue band: the 95% credible interval of the equal_b
+network. Dashed line: the true value. Values below -12 are drawn at -12.
+</p>
+</div>
+<p>The profile of <code>b</code> falls steeply below its maximum
+likelihood estimate, but above it the profile is flat: from b = 0.63 to
+b = 23 (the largest value at which <code>pbd_ML()</code> still found a
+fit) the log-likelihood changes by less than 0.006. Along this ridge the
+completion rate falls (to 0.007 at b = 23) and the extinction rate of
+incipient species rises with <code>b</code> (to 23): ever more incipient
+species are initiated, and almost all of them go extinct before they
+complete speciation. Such trees look alike, so the likelihood cannot
+tell them apart. The same ridge makes the profile of <code>lambda</code>
+flat below its estimate, and the profiles of both extinction rates stay
+within 0.72 of the maximum over the whole grid (<code>mu_g</code> from
+0.0001 to 10, <code>mu_i</code> from 0.0001 to 50): the tree says almost
+nothing about extinction. The ridge is not perfectly level: the highest
+log-likelihood that the profiles found (-142.4891) is 0.0059 above that
+of <code>pbd_ML()</code>, which therefore stopped at an arbitrary point
+of the ridge.</p>
+<p>The <strong>mean duration of speciation</strong> is nearly constant
+along the ridge (1.76 to 1.83): the ridge is a family of rates with the
+same duration. The profile of the duration has a clear upper limit (the
+95% confidence interval ends at 2.7), but towards short durations it
+falls only slowly: at a duration of 0.4, the start of the grid, it is
+only 1.2 below the maximum. These short durations fit the tree almost as
+well because good species then go extinct extremely fast
+(<code>mu_g</code> = 76 per unit of time at a duration of 0.4). Such
+rates have a negligible prior probability, so they play no role in the
+posteriors below; maximum likelihood has no such protection.</p>
+<table>
+<caption>Tree 1: true values, maximum likelihood estimates with
+likelihood-ratio 95% confidence intervals (“&lt;” and “&gt;”: the
+profile stays within 1.92 of the maximum down to the smallest or up to
+the largest value of the grid at which a fit was found), and posterior
+medians with 95% credible intervals of the posterior of the likelihood
+(Section 8.3) and of the network. Rates per unit of time; durspec_mean
+in units of time.</caption>
+<colgroup>
+<col width="11%" />
+<col width="5%" />
+<col width="7%" />
+<col width="27%" />
+<col width="25%" />
+<col width="22%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">rate</th>
+<th align="right">truth</th>
+<th align="right">ML</th>
+<th align="right">likelihood-ratio 95% interval</th>
+<th align="right">posterior of the likelihood</th>
+<th align="right">network (equal_b)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">b</td>
+<td align="right">0.5</td>
+<td align="right">0.574</td>
+<td align="right">0.307 to &gt; 23.3</td>
+<td align="right">0.499 (0.339 to 0.901)</td>
+<td align="right">0.51 (0.341 to 0.95)</td>
+</tr>
+<tr class="even">
+<td align="left">lambda</td>
+<td align="right">0.3</td>
+<td align="right">0.288</td>
+<td align="right">&lt; 0.005 to 1.02</td>
+<td align="right">0.332 (0.13 to 0.865)</td>
+<td align="right">0.294 (0.108 to 0.864)</td>
+</tr>
+<tr class="odd">
+<td align="left">mu_g</td>
+<td align="right">0.05</td>
+<td align="right">0.00309</td>
+<td align="right">&lt; 0.0001 to &gt; 10</td>
+<td align="right">0.027 (0.000873 to 0.577)</td>
+<td align="right">0.0251 (0.00101 to 0.56)</td>
+</tr>
+<tr class="even">
+<td align="left">mu_i</td>
+<td align="right">0.05</td>
+<td align="right">0.223</td>
+<td align="right">&lt; 0.0001 to &gt; 50</td>
+<td align="right">0.028 (0.000893 to 0.574)</td>
+<td align="right">0.031 (0.00105 to 0.671)</td>
+</tr>
+<tr class="odd">
+<td align="left">durspec_mean</td>
+<td align="right">1.93</td>
+<td align="right">1.76</td>
+<td align="right">&lt; 0.4 to 2.74</td>
+<td align="right">1.78 (0.905 to 2.69)</td>
+<td align="right">1.9 (0.901 to 2.86)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="the-posterior-of-the-likelihood" class="section level3">
+<h3>8.3 The posterior of the likelihood</h3>
+<p>The network estimates a posterior: the prior of the training updated
+by the information in the tree. With equal initiation rates this
+posterior can also be computed from the likelihood, with the same prior
+and Markov chain Monte Carlo. If the network has learnt its task, the
+two posteriors agree. A simple random-walk Metropolis sampler on the log
+rates is enough; the posterior draws of the network give a good proposal
+distribution:</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>prior <span class="ot">&lt;-</span> fit_eq<span class="sc">$</span>prior                          <span class="co"># independent lognormal priors of the rates per crown age</span></span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>ca <span class="ot">&lt;-</span> fit_eq<span class="sc">$</span>crown_age</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>log_post <span class="ot">&lt;-</span> <span class="cf">function</span>(th) {                     <span class="co"># th: ln of b, lambda, mu_g, mu_i per crown age</span></span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>  r <span class="ot">&lt;-</span> <span class="fu">exp</span>(th) <span class="sc">/</span> ca                            <span class="co"># per unit of time; pbd_loglik wants b, mu_g, lambda, mu_i</span></span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>  ll <span class="ot">&lt;-</span> <span class="fu">tryCatch</span>(<span class="fu">pbd_loglik</span>(<span class="fu">c</span>(r[<span class="dv">1</span>], r[<span class="dv">3</span>], r[<span class="dv">2</span>], r[<span class="dv">4</span>]), <span class="at">pars2 =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">0</span>, <span class="st">&quot;lsoda&quot;</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="at">brts =</span> brts1),</span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>                 <span class="at">error =</span> <span class="cf">function</span>(e) <span class="sc">-</span><span class="cn">Inf</span>)</span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span><span class="fu">is.finite</span>(ll)) <span class="fu">return</span>(<span class="sc">-</span><span class="cn">Inf</span>)</span>
+<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a>  ll <span class="sc">+</span> <span class="fu">sum</span>(<span class="fu">dnorm</span>(th, prior<span class="sc">$</span>meanlog, prior<span class="sc">$</span>sdlog, <span class="at">log =</span> <span class="cn">TRUE</span>))</span>
+<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a>}</span>
+<span id="cb21-10"><a href="#cb21-10" tabindex="-1"></a>L <span class="ot">&lt;-</span> <span class="fu">log</span>(fit_eq<span class="sc">$</span>draws)</span>
+<span id="cb21-11"><a href="#cb21-11" tabindex="-1"></a>R <span class="ot">&lt;-</span> <span class="fu">chol</span>(<span class="fl">2.38</span><span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="dv">4</span> <span class="sc">*</span> <span class="fu">cov</span>(L))                 <span class="co"># proposal: the covariance of the network&#39;s posterior</span></span>
+<span id="cb21-12"><a href="#cb21-12" tabindex="-1"></a>th <span class="ot">&lt;-</span> L[<span class="dv">1</span>, ]; cur <span class="ot">&lt;-</span> <span class="fu">log_post</span>(th); chain <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="cn">NA</span>, <span class="dv">12000</span>, <span class="dv">4</span>, <span class="at">dimnames =</span> <span class="fu">list</span>(<span class="cn">NULL</span>, <span class="fu">colnames</span>(L)))</span>
+<span id="cb21-13"><a href="#cb21-13" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">12000</span>) {</span>
+<span id="cb21-14"><a href="#cb21-14" tabindex="-1"></a>  prop <span class="ot">&lt;-</span> th <span class="sc">+</span> <span class="fu">drop</span>(<span class="fu">rnorm</span>(<span class="dv">4</span>) <span class="sc">%*%</span> R); new <span class="ot">&lt;-</span> <span class="fu">log_post</span>(prop)</span>
+<span id="cb21-15"><a href="#cb21-15" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">log</span>(<span class="fu">runif</span>(<span class="dv">1</span>)) <span class="sc">&lt;</span> new <span class="sc">-</span> cur) { th <span class="ot">&lt;-</span> prop; cur <span class="ot">&lt;-</span> new }</span>
+<span id="cb21-16"><a href="#cb21-16" tabindex="-1"></a>  chain[i, ] <span class="ot">&lt;-</span> th</span>
+<span id="cb21-17"><a href="#cb21-17" tabindex="-1"></a>}</span>
+<span id="cb21-18"><a href="#cb21-18" tabindex="-1"></a>lik_draws <span class="ot">&lt;-</span> <span class="fu">exp</span>(chain[<span class="sc">-</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">2000</span>), ]) <span class="sc">/</span> ca      <span class="co"># per unit of time, without the burn-in</span></span></code></pre></div>
+<p>The stored result has 4 such chains of 12,000 iterations (2,000
+burn-in, every 5th iteration kept); one evaluation of the likelihood
+takes a few milliseconds for this tree, and the chains took 2 minutes
+together. They converged (largest potential scale reduction factor 1.01,
+smallest effective sample size 1520, acceptance rate 22%).</p>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Tree 1: posterior of the network (blue histogram) and posterior of the likelihood with the same prior (aqua line), log10 of the rates per unit of time, and the prior (grey dashed). Orange triangle: maximum likelihood estimate. Dashed line: the true value." src="data:image/png;base64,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" alt="Tree 1: posterior of the network (blue histogram) and posterior of the likelihood with the same prior (aqua line), log10 of the rates per unit of time, and the prior (grey dashed). Orange triangle: maximum likelihood estimate. Dashed line: the true value." width="100%" />
+<p class="caption">
+Tree 1: posterior of the network (blue histogram) and posterior of the
+likelihood with the same prior (aqua line), log10 of the rates per unit
+of time, and the prior (grey dashed). Orange triangle: maximum
+likelihood estimate. Dashed line: the true value.
+</p>
+</div>
+<p>The two posteriors agree closely: the posterior medians of the four
+rates differ by at most a factor 1.13, and the 95% intervals in the
+table above nearly coincide. The ridge of the likelihood is there in
+both, but the prior bounds it: very high initiation and extinction rates
+of incipient species have a low prior probability. The network has thus
+learnt the posterior that the likelihood gives with this prior, without
+computing the likelihood, and it needs 1.1 seconds (including reading
+the model file) where the chains needed 2 minutes. Maximum likelihood
+takes one point of the ridge (the triangles); the posteriors average
+over the whole ridge, weighted by the prior. For the extinction rates,
+which the tree hardly informs, the maximum likelihood estimate is just
+one value in a wide distribution: the estimate of <code>mu_g</code> is
+at the 11th percentile of the posterior of the likelihood, that of
+<code>mu_i</code> at the 89th.</p>
+</div>
+<div id="the-networks-estimates-as-starting-values" class="section level3">
+<h3>8.4 The network’s estimates as starting values</h3>
+<p>The posterior medians of the network are good starting values for
+<code>pbd_ML()</code>. On this tree:</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a>m <span class="ot">&lt;-</span> fit_eq<span class="sc">$</span>summary<span class="sc">$</span>median; <span class="fu">names</span>(m) <span class="ot">&lt;-</span> fit_eq<span class="sc">$</span>summary<span class="sc">$</span>parameter</span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>ml1_nn <span class="ot">&lt;-</span> <span class="fu">pbd_ML</span>(brts1, <span class="at">initparsopt =</span> <span class="fu">c</span>(m[[<span class="st">&quot;b&quot;</span>]], m[[<span class="st">&quot;mu_g&quot;</span>]], m[[<span class="st">&quot;lambda&quot;</span>]], m[[<span class="st">&quot;mu_i&quot;</span>]]), <span class="at">idparsopt =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>                 <span class="at">exteq =</span> <span class="dv">0</span>, <span class="at">cond =</span> <span class="dv">1</span>, <span class="at">btorph =</span> <span class="dv">1</span>, <span class="at">soc =</span> <span class="dv">2</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>ml1_nn <span class="ot">&lt;-</span> stored<span class="sc">$</span>ml1_nnstart<span class="sc">$</span>fit</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>ml1_nn</span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a><span class="co">#&gt;           b         mu_1  lambda_1      mu_2    loglik df conv</span></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a><span class="co">#&gt; 1 0.5001083 2.536748e-08 0.3301713 0.1096984 -142.4951  4    0</span></span></code></pre></div>
+<p>The log-likelihood is the same as before (-142.4951 against
+-142.495), but the estimates are not: <code>mu_g</code> = 2.54e-08 and
+<code>mu_i</code> = 0.11 instead of 0.00309 and 0.223. This is the ridge
+again: different starting values end at different points of it. The mean
+duration of speciation (1.76 against 1.76) is the same in both. The
+log-likelihood at the posterior medians of the network themselves is
+-142.631, 0.14 below the maximum; at the true rates it is -142.541.</p>
+</div>
+</div>
+<div id="comparison-on-100-trees-with-the-same-rates" class="section level2">
+<h2>9. Comparison on 100 trees with the same rates</h2>
+<p>One tree is one tree. To see how the two methods behave in general,
+100 trees were simulated with the rates of tree 1 (crown age 10; seeds
+1001, 1002, …; one tree with fewer than 10 or more than 500 tips was
+skipped). They have 11 to 298 tips (median 60). On every tree both
+networks were run (2000 draws), and <code>pbd_ML()</code> as in Section
+8.1, from two starting values: those of Section 8.1 and the posterior
+medians of the network; the better fit was kept.</p>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="100 trees with the rates of tree 1: maximum likelihood estimates (orange) and posterior medians of the equal_b network (blue), log10 per unit of time. Dashed line: the true value. Estimates below 1e-4 are drawn at 1e-4." src="data:image/png;base64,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" alt="100 trees with the rates of tree 1: maximum likelihood estimates (orange) and posterior medians of the equal_b network (blue), log10 per unit of time. Dashed line: the true value. Estimates below 1e-4 are drawn at 1e-4." width="100%" />
+<p class="caption">
+100 trees with the rates of tree 1: maximum likelihood estimates
+(orange) and posterior medians of the equal_b network (blue), log10 per
+unit of time. Dashed line: the true value. Estimates below 1e-4 are
+drawn at 1e-4.
+</p>
+</div>
+<table>
+<caption>100 trees with the rates of tree 1: median absolute error of
+the log10 estimates (ML: maximum likelihood estimate; network: posterior
+median of the equal_b network), and how often the 95% credible interval
+of the network contains the true value (expected: 95%, with 100 trees
+about 91% to 99%).</caption>
+<thead>
+<tr class="header">
+<th align="left">rate</th>
+<th align="right">ML</th>
+<th align="right">network</th>
+<th align="right">network: 95% interval contains the truth</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">b</td>
+<td align="right">0.25</td>
+<td align="right">0.048</td>
+<td align="right">97%</td>
+</tr>
+<tr class="even">
+<td align="left">lambda</td>
+<td align="right">0.29</td>
+<td align="right">0.12</td>
+<td align="right">96%</td>
+</tr>
+<tr class="odd">
+<td align="left">mu_g</td>
+<td align="right">1.6</td>
+<td align="right">0.28</td>
+<td align="right">100%</td>
+</tr>
+<tr class="even">
+<td align="left">mu_i</td>
+<td align="right">3.2</td>
+<td align="right">0.22</td>
+<td align="right">100%</td>
+</tr>
+<tr class="odd">
+<td align="left">durspec_mean</td>
+<td align="right">0.11</td>
+<td align="right">0.07</td>
+<td align="right">97%</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Maximum likelihood</strong> converged on 76% of the trees
+and stopped at its iteration limit on 24%; the start at the network’s
+medians gave the better fit on 49% of the trees. It put
+<code>mu_g</code> below 0.0001 on 28% and <code>mu_i</code> below 0.0001
+on 28% of the trees, and <code>b</code> above 1 (twice the true value:
+the ridge) on 46%. Its estimates of the mean duration of speciation are
+much better than those of the separate rates.</li>
+<li><strong>The network</strong> has smaller errors for every rate. Its
+posterior medians of the extinction rates stay near the median of the
+prior (0.032 per unit of time here), which happens to be close to the
+true values; this is the prior speaking, not the tree, as the wide
+intervals show. Its 95% intervals contained the true values on 96 to 100
+of the 100 trees (expected: 95).</li>
+<li><strong>The full network</strong> on the same trees: the posterior
+probability that <code>b_i &gt; b_g</code> was above 0.95 on 0 and below
+0.05 on 0 of the 100 trees, so it never claimed a difference that is not
+there; its 95% intervals of <code>b_g</code> and <code>b_i</code>
+contained 0.5 on 100% and 100% of the trees.</li>
+<li><strong>Time</strong>: the network took a median of 0.03 seconds per
+tree, maximum likelihood (two starts) 9.4 seconds.</li>
+</ul>
+<p><strong>The posterior of the likelihood on 20 of these
+trees.</strong> For the first 20 trees the posterior of the likelihood
+was computed as in Section 8.3 (4 chains of 10,000 iterations, 2,000
+burn-in; largest potential scale reduction factor 1.07). The figure
+compares its medians and 95% intervals with those of the network:</p>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="20 trees with the rates of tree 1: posterior median (circles) and the limits of the 95% interval (triangles: lower, upside down: upper) of the network against those of the posterior of the likelihood, log10 per unit of time. Line: equality." src="data:image/png;base64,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" alt="20 trees with the rates of tree 1: posterior median (circles) and the limits of the 95% interval (triangles: lower, upside down: upper) of the network against those of the posterior of the likelihood, log10 per unit of time. Line: equality." width="100%" />
+<p class="caption">
+20 trees with the rates of tree 1: posterior median (circles) and the
+limits of the 95% interval (triangles: lower, upside down: upper) of the
+network against those of the posterior of the likelihood, log10 per unit
+of time. Line: equality.
+</p>
+</div>
+<p>The medians of the network and of the posterior of the likelihood
+differ by a median factor of 1.02 for <code>b</code>, 1.14 for
+<code>lambda</code> and 1.08 for the mean duration of speciation, small
+compared with the width of the posteriors. On these trees the network is
+a fast substitute for the full Bayesian analysis with the
+likelihood.</p>
+</div>
+<div id="comparison-on-trees-with-rates-drawn-from-the-prior" class="section level2">
+<h2>10. Comparison on trees with rates drawn from the prior</h2>
+<p>The two networks were checked on 20,000 simulated trees per model
+that were not used in the training, with rates drawn from the prior (10
+to 500 tips). For every tree the true rates are known. The table shows,
+on the log10 scale of the rates per crown age, the mean absolute error
+of the posterior median, the width of the 90% interval relative to the
+prior, and how often the 50%, 90% and 95% intervals contain the true
+value:</p>
+<table>
+<caption>Validation of the version 1 networks on 20,000 held-out trees
+per model. durspec = mean duration of speciation; b_i_over_b_g = log10
+of the ratio.</caption>
+<colgroup>
+<col width="11%" />
+<col width="18%" />
+<col width="16%" />
+<col width="29%" />
+<col width="8%" />
+<col width="8%" />
+<col width="8%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">model</th>
+<th align="left">rate</th>
+<th align="right">MAE (log10)</th>
+<th align="right">width of 90% / prior</th>
+<th align="right">50%</th>
+<th align="right">90%</th>
+<th align="right">95%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">equal_b</td>
+<td align="left">b</td>
+<td align="right">0.091</td>
+<td align="right">0.19</td>
+<td align="right">0.499</td>
+<td align="right">0.899</td>
+<td align="right">0.949</td>
+</tr>
+<tr class="even">
+<td align="left">equal_b</td>
+<td align="left">lambda</td>
+<td align="right">0.23</td>
+<td align="right">0.32</td>
+<td align="right">0.499</td>
+<td align="right">0.900</td>
+<td align="right">0.952</td>
+</tr>
+<tr class="odd">
+<td align="left">equal_b</td>
+<td align="left">mu_g</td>
+<td align="right">0.59</td>
+<td align="right">0.8</td>
+<td align="right">0.499</td>
+<td align="right">0.901</td>
+<td align="right">0.951</td>
+</tr>
+<tr class="even">
+<td align="left">equal_b</td>
+<td align="left">mu_i</td>
+<td align="right">0.6</td>
+<td align="right">0.82</td>
+<td align="right">0.507</td>
+<td align="right">0.898</td>
+<td align="right">0.948</td>
+</tr>
+<tr class="odd">
+<td align="left">equal_b</td>
+<td align="left">durspec</td>
+<td align="right">0.14</td>
+<td align="right"></td>
+<td align="right">0.497</td>
+<td align="right">0.903</td>
+<td align="right">0.953</td>
+</tr>
+<tr class="even">
+<td align="left">full</td>
+<td align="left">b_g</td>
+<td align="right">0.22</td>
+<td align="right">0.45</td>
+<td align="right">0.499</td>
+<td align="right">0.903</td>
+<td align="right">0.953</td>
+</tr>
+<tr class="odd">
+<td align="left">full</td>
+<td align="left">b_i</td>
+<td align="right">0.18</td>
+<td align="right">0.38</td>
+<td align="right">0.499</td>
+<td align="right">0.902</td>
+<td align="right">0.950</td>
+</tr>
+<tr class="even">
+<td align="left">full</td>
+<td align="left">lambda</td>
+<td align="right">0.24</td>
+<td align="right">0.33</td>
+<td align="right">0.495</td>
+<td align="right">0.903</td>
+<td align="right">0.949</td>
+</tr>
+<tr class="odd">
+<td align="left">full</td>
+<td align="left">mu_g</td>
+<td align="right">0.59</td>
+<td align="right">0.81</td>
+<td align="right">0.501</td>
+<td align="right">0.902</td>
+<td align="right">0.949</td>
+</tr>
+<tr class="even">
+<td align="left">full</td>
+<td align="left">mu_i</td>
+<td align="right">0.61</td>
+<td align="right">0.83</td>
+<td align="right">0.508</td>
+<td align="right">0.902</td>
+<td align="right">0.949</td>
+</tr>
+<tr class="odd">
+<td align="left">full</td>
+<td align="left">durspec</td>
+<td align="right">0.15</td>
+<td align="right"></td>
+<td align="right">0.508</td>
+<td align="right">0.910</td>
+<td align="right">0.956</td>
+</tr>
+<tr class="even">
+<td align="left">full</td>
+<td align="left">b_i_over_b_g</td>
+<td align="right">0.32</td>
+<td align="right"></td>
+<td align="right">0.498</td>
+<td align="right">0.902</td>
+<td align="right">0.951</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The intervals are honest</strong>: they contain the true
+values as often as they should, for every rate.</li>
+<li><strong>What a tree tells</strong>: the speciation-initiation rate
+(<code>b</code>; in the full model <code>b_i</code> better than
+<code>b_g</code>), the completion rate <code>lambda</code> and the mean
+duration of speciation are estimated well, and better for larger trees
+(for <code>lambda</code> the mean absolute error of the equal_b network
+falls from 0.37 for trees with 10 to 20 tips to 0.11 for trees with 201
+to 500 tips). <strong>The extinction rates are hardly
+identifiable</strong>: their 90% intervals are about 80% as wide as the
+prior, and their posterior medians stay close to the median of the
+prior.</li>
+<li><strong>Is <code>b_i</code> larger than <code>b_g</code>?</strong>
+On 14.5% of the check trees of the full model the posterior probability
+that <code>b_i &gt; b_g</code> was above 0.95 or below 0.05, and then it
+was right in 98.7% of the trees; on the others the tree did not
+tell.</li>
+</ul>
+<p><strong>Against maximum likelihood.</strong> On 2,000 of the check
+trees of the equal_b model, where the likelihood is the right model,
+<code>pbd_ML()</code> was run with all four rates free (the best of two
+starts, one of them at the true rates, so maximum likelihood had an
+advantage that it does not have in practice).</p>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="2,000 trees with rates drawn from the prior (crown age 1): estimates against the true values (log10 per crown age) of maximum likelihood (top, orange) and of the posterior median of the equal_b network (bottom, blue). Line: equality. Estimates outside the panel are drawn at its edge." src="data:image/png;base64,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" alt="2,000 trees with rates drawn from the prior (crown age 1): estimates against the true values (log10 per crown age) of maximum likelihood (top, orange) and of the posterior median of the equal_b network (bottom, blue). Line: equality. Estimates outside the panel are drawn at its edge." width="100%" />
+<p class="caption">
+2,000 trees with rates drawn from the prior (crown age 1): estimates
+against the true values (log10 per crown age) of maximum likelihood
+(top, orange) and of the posterior median of the equal_b network
+(bottom, blue). Line: equality. Estimates outside the panel are drawn at
+its edge.
+</p>
+</div>
+<table>
+<caption>Median absolute error (log10) on 2,000 trees with equal
+initiation rates. For the full network the row b is its estimate of
+b_i.</caption>
+<thead>
+<tr class="header">
+<th align="left">rate</th>
+<th align="right">ML</th>
+<th align="right">network equal_b</th>
+<th align="right">network full</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">b</td>
+<td align="right">0.11</td>
+<td align="right">0.061</td>
+<td align="right">0.095</td>
+</tr>
+<tr class="even">
+<td align="left">lambda</td>
+<td align="right">0.26</td>
+<td align="right">0.17</td>
+<td align="right">0.17</td>
+</tr>
+<tr class="odd">
+<td align="left">mu_g</td>
+<td align="right">2.2</td>
+<td align="right">0.51</td>
+<td align="right">0.5</td>
+</tr>
+<tr class="even">
+<td align="left">mu_i</td>
+<td align="right">1.5</td>
+<td align="right">0.49</td>
+<td align="right">0.5</td>
+</tr>
+<tr class="odd">
+<td align="left">durspec</td>
+<td align="right">0.12</td>
+<td align="right">0.084</td>
+<td align="right">0.091</td>
+</tr>
+</tbody>
+</table>
+<div class="figure" style="text-align: center">
+<img role="img" aria-label="Median absolute error (log10) of maximum likelihood (orange, triangles) and of the equal_b network (blue, circles) against the number of tips, on the same 2,000 trees." src="data:image/png;base64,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" alt="Median absolute error (log10) of maximum likelihood (orange, triangles) and of the equal_b network (blue, circles) against the number of tips, on the same 2,000 trees." width="100%" />
+<p class="caption">
+Median absolute error (log10) of maximum likelihood (orange, triangles)
+and of the equal_b network (blue, circles) against the number of tips,
+on the same 2,000 trees.
+</p>
+</div>
+<p>Maximum likelihood converged on 71% of these trees and stopped at its
+iteration limit on 29%; it put <code>mu_g</code> below 0.0001 (per crown
+age) on 38% and <code>mu_i</code> on 21% of the trees. The equal_b
+network was closer to the truth than maximum likelihood on 67% of the
+trees for <code>b</code>, 66% for <code>lambda</code> and 62% for the
+mean duration of speciation. The difference is largest for small trees
+(figure above). For the extinction rates neither method recovers the
+truth. The full network, used on these trees, loses little: its 90%
+intervals of <code>b_g</code> and of <code>b_i</code> contained the true
+<code>b</code> in about 95% of the trees.</p>
+<p>The complete report of the training and of these checks is in the
+folder <code>models/training/results_v1</code> of the repository on
+GitHub, with the estimates of every tree
+(<code>ml_vs_nn_equal_b.csv</code>,
+<code>full_network_on_equal_b_trees.csv</code>).</p>
+</div>
+<div id="different-speciation-initiation-rates" class="section level2">
+<h2>11. Different speciation-initiation rates</h2>
+<p>Now incipient species initiate new incipient species three times as
+fast as good species. Maximum likelihood cannot represent this; the full
+network can.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>pars2 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">b_g =</span> <span class="fl">0.3</span>, <span class="at">lambda =</span> <span class="fl">0.3</span>, <span class="at">b_i =</span> <span class="fl">0.9</span>, <span class="at">mu_g =</span> <span class="fl">0.05</span>, <span class="at">mu_i =</span> <span class="fl">0.05</span>)</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2</span>)</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>tree2 <span class="ot">&lt;-</span> <span class="fu">pbd_sim_fast</span>(pars2, <span class="at">age =</span> <span class="dv">10</span>)<span class="sc">$</span>tree</span></code></pre></div>
+<div class="sourceCode" id="cb25"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a>fit2 <span class="ot">&lt;-</span> <span class="fu">PBD_NN</span>(tree2, <span class="at">type =</span> <span class="st">&quot;full&quot;</span>, <span class="at">seed =</span> <span class="dv">1</span>, <span class="at">n_draws =</span> <span class="dv">2000</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a>fit2</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a><span class="co">#&gt; PBD_NN (full model): tree with 117 tips, crown age 10</span></span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a><span class="co">#&gt; posterior median, mean and 95% interval;</span></span>
+<span id="cb26-4"><a href="#cb26-4" tabindex="-1"></a><span class="co">#&gt; rates per unit of time, durspec_mean (mean duration of speciation) in units of time:</span></span>
+<span id="cb26-5"><a href="#cb26-5" tabindex="-1"></a><span class="co">#&gt;     parameter median   mean   lower upper</span></span>
+<span id="cb26-6"><a href="#cb26-6" tabindex="-1"></a><span class="co">#&gt;           b_g 0.3550 0.5960 0.13566 3.368</span></span>
+<span id="cb26-7"><a href="#cb26-7" tabindex="-1"></a><span class="co">#&gt;           b_i 0.8256 0.8213 0.19468 1.394</span></span>
+<span id="cb26-8"><a href="#cb26-8" tabindex="-1"></a><span class="co">#&gt;        lambda 0.3270 0.3597 0.13770 0.748</span></span>
+<span id="cb26-9"><a href="#cb26-9" tabindex="-1"></a><span class="co">#&gt;          mu_g 0.0284 0.0956 0.00145 0.621</span></span>
+<span id="cb26-10"><a href="#cb26-10" tabindex="-1"></a><span class="co">#&gt;          mu_i 0.0312 0.1128 0.00133 0.786</span></span>
+<span id="cb26-11"><a href="#cb26-11" tabindex="-1"></a><span class="co">#&gt;  durspec_mean 1.4866 1.5815 0.88777 3.375</span></span>
+<span id="cb26-12"><a href="#cb26-12" tabindex="-1"></a><span class="co">#&gt;  b_i_over_b_g 2.4067 2.6479 0.07362 7.041</span></span>
+<span id="cb26-13"><a href="#cb26-13" tabindex="-1"></a><span class="co">#&gt; posterior probability that b_i &gt; b_g: 0.884</span></span></code></pre></div>
+<p>The tree has 117 species. The posterior median of <code>b_i</code> is
+0.826 (true value 0.9) and that of <code>b_g</code> is 0.355 (true value
+0.3); the posterior probability that <code>b_i &gt; b_g</code> is 0.88.
+The interval of <code>b_g</code> is wide: a tree tells more about the
+initiation rate of incipient species than about that of good species
+(Section 10). Maximum likelihood with equal initiation rates, on the
+same tree, stopped at its iteration limit with <code>b</code> = 21.2 and
+<code>mu_2</code> = 20.9: a point far out on the ridge of Section 8.2,
+with a very high turnover of incipient species.</p>
+<p>For tree 1, with equal rates, the full network gave a posterior
+probability that <code>b_i &gt; b_g</code> of 0.21 (no evidence for a
+difference); on the 100 trees of Section 9 it never claimed a
+difference. The full model makes no assumption about the two initiation
+rates; the equal_b model is the model of the likelihood and gives
+narrower intervals when its assumption holds.</p>
+</div>
+<div id="using-your-own-data" class="section level2">
+<h2>12. Using your own data</h2>
+<ul>
+<li><strong>The tree</strong> must be ultrametric, binary and rooted,
+with all extant species of the clade and 10 to 500 tips.
+<code>PBD_NN()</code> accepts an <code>ape</code> tree (class
+<code>phylo</code>) or a Newick string, for example
+<code>PBD_NN(ape::read.tree(&quot;my_tree.tre&quot;), type = &quot;full&quot;)</code>. Small
+deviations from ultrametricity (rounding in a Newick file) are removed;
+a root edge is ignored. A tree with polytomies can be made binary with
+<code>ape::multi2di()</code>, but the zero-length branches that this
+creates are information that the tree does not have; use it with
+care.</li>
+<li><strong>Time.</strong> The rates are returned per unit of time of
+the branch lengths; see Section 7 for <code>crown_age</code>.</li>
+<li><strong>Sampling.</strong> The networks were trained on trees in
+which every species is represented by one random extant member, and all
+species are present. Missing species are not supported.</li>
+<li><strong>Warnings.</strong> Take the warnings of
+<code>PBD_NN()</code> seriously (Section 6). The networks were trained
+with treestats 1.71.13.</li>
+<li><strong>Which model.</strong> Use the full model when you do not
+want to assume anything about the two initiation rates, and look at the
+posterior probability that <code>b_i &gt; b_g</code>. If the tree gives
+no evidence for a difference, the equal_b model gives narrower
+intervals, and its results can be compared with maximum likelihood
+(<code>pbd_ML()</code>), as in Section 8. Report the mean duration of
+speciation and the initiation and completion rates with their intervals;
+do not interpret the extinction rates without looking at how much
+narrower their posterior is than the prior (Section 6).</li>
+<li><strong>Several trees</strong> (for example a posterior sample of a
+dating analysis): see Section 7.</li>
+</ul>
+</div>
+<div id="reproducing-the-stored-results" class="section level2">
+<h2>13. Reproducing the stored results</h2>
+<p>The stored results come from the script
+<code>PBD_vignette_precompute.R</code> in the folder
+<code>extdata</code> of the installed package
+(<code>system.file(&quot;extdata&quot;, &quot;PBD_vignette_precompute.R&quot;, package = &quot;PBD&quot;)</code>).
+It uses only functions of the package and the package coda (for the
+convergence diagnostics of the chains), with the seeds shown in this
+document and in the script, and needs both trained models and the folder
+<code>models/training/results_v1</code> of the repository. It takes
+about an hour on two cores. It was run with PBD 1.7.1, treestats 1.71.13
+and R version 4.3.3 (2024-02-29) on 2026-12-08, with the model files
+PBD_NN_full_v1.rds and PBD_NN_equal_b_v1.rds. The scripts that trained
+the networks, with their settings and seeds, are in the folder
+<code>models/training</code> of the repository.</p>
+<p><strong>References</strong></p>
+<p>Etienne, R.S., Morlon, H. &amp; Lambert, A. (2014). Estimating the
+duration of speciation from phylogenies. <em>Evolution</em> 68:
+2430-2440. <a href="doi:10.1111/evo.12433" class="uri">doi:10.1111/evo.12433</a></p>
+<p>Etienne, R.S. &amp; Rosindell, J. (2012). Prolonging the past
+counteracts the pull of the present: protracted speciation can explain
+observed slowdowns in diversification. <em>Systematic Biology</em> 61:
+204-213. <a href="doi:10.1093/sysbio/syr091" class="uri">doi:10.1093/sysbio/syr091</a></p>
+<p>Janzen, T. &amp; Etienne, R.S. (2024). Phylogenetic tree statistics:
+a systematic overview using the new R package ‘treestats’. <em>Molecular
+Phylogenetics and Evolution</em> 200: 108168.</p>
+<p>Lambert, A., Morlon, H. &amp; Etienne, R.S. (2015). The reconstructed
+tree in the lineage-based model of protracted speciation. <em>Journal of
+Mathematical Biology</em> 70: 367-397. <a href="doi:10.1007/s00285-014-0767-x" class="uri">doi:10.1007/s00285-014-0767-x</a></p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

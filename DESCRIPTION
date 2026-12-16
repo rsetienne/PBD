@@ -1,7 +1,7 @@
 Package: PBD
 Type: Package
 Title: Protracted Birth-Death Model of Diversification
-Version: 1.7.1
+Version: 1.8.2
 Date: 2026-12-08
 Depends:
     R (>= 3.5.0)
@@ -25,7 +25,7 @@ Suggests:
     knitr,
     rmarkdown,
     testthat,
-    treestats (>= 1.70)
+    treestats (>= 1.71.13)
 Authors@R: c(
     person(given = "Rampal S.",
            family = "Etienne",
@@ -64,4 +64,4 @@ Encoding: UTF-8
 VignetteBuilder: knitr
 URL: https://github.com/rsetienne/PBD
 BugReports: https://github.com/rsetienne/PBD/issues
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.2

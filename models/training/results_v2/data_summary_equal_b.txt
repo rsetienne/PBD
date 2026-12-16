@@ -1,0 +1,12 @@
+model equal_b: 20000000 training trees + 20000 check trees (20020000 rows); treestats 1.71.13
+draws 122188657, accepted 20020000 (16.4%); rejected: fewer than 10 tips 71835794, more than 1000 tips 29769909 (of them found early: 29769909), emergency brake at 3e+07 lineages 75691, no surviving clade 487262, time limit 1, statistic not finite 0; time 1297.1 core-hours
+attempts repeated after an early stop for too many species: 771; attempts repeated by the early rejection: 422737; failures of its bound (should be 0): 0
+rates: b lambda mu_g mu_i
+mean of ln(rate) in the training trees:
+1.749 -0.001 -1.278 -1.316
+   (prior alone):
+1.151 -1.151 -1.151 -1.151
+sd of ln(rate):
+0.531 2.689 1.696 1.667
+   (prior alone):
+1.762 2.937 1.762 1.762

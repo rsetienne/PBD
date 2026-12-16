@@ -29,7 +29,10 @@ Computes the summary statistics of a reconstructed tree that are the input
 of \code{\link{PBD_NN}}: all statistics of the package \pkg{treestats}
 (\code{treestats::calc_all_stats()}, see Janzen & Etienne 2024) of the tree
 scaled to a crown age of 1, except the crown age and the tree height (which
-are then 1), each transformed with \code{sign(x) * log(1 + abs(x))}.
+are then 1), each transformed with \code{sign(x) * log(1 + abs(x))}. It needs
+\pkg{treestats} 1.71.13 or newer (older versions do not compute
+\code{mean_inv_branch_dist} and call \code{sshape} \code{blum}); the networks
+were trained with \pkg{treestats} 1.71.13.
 }
 \details{
 The tree is scaled to a crown age of 1, so the statistics do not depend on

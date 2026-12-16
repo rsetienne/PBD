@@ -1,0 +1,5 @@
+collected Wed Dec 16 11:48:39 AM CET 2026 from /scratch/$USER/PBD_nn/models/training, MODE=production, run folder run_v2
+full: model file yes; validation yes; members finished 5 of 5; ML results 50 of 50 tasks
+equal_b: model file yes; validation yes; members finished 5 of 5; ML results 100 of 100 tasks
+report: yes; logs: 967
+jobs that did not end COMPLETED (from the Slurm reports): 0

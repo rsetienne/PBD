@@ -18,7 +18,7 @@ results_dir <- if (length(args) >= 3) args[3] else NA
 cores <- as.integer(Sys.getenv("PBD_VIGNETTE_CORES", "2"))
 quick <- Sys.getenv("PBD_VIGNETTE_QUICK") == "1"           # only for testing this script: few trees, short chains
 suppressPackageStartupMessages(library(PBD))
-stopifnot(requireNamespace("coda", quietly = TRUE), requireNamespace("treestats", quietly = TRUE))
+stopifnot(requireNamespace("coda", quietly = TRUE), requireNamespace("treestats", quietly = TRUE), utils::packageVersion("treestats") >= "1.71.13")
 files <- c(full = file.path(model_dir, "PBD_NN_full_v1.rds"), equal_b = file.path(model_dir, "PBD_NN_equal_b_v1.rds"))
 stopifnot(all(file.exists(files)))
 models <- lapply(files, readRDS)
