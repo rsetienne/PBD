@@ -1,0 +1,32 @@
+posterior draws for 2000 of 20000 trees
+posterior draws for 4000 of 20000 trees
+posterior draws for 6000 of 20000 trees
+posterior draws for 8000 of 20000 trees
+posterior draws for 10000 of 20000 trees
+posterior draws for 12000 of 20000 trees
+posterior draws for 14000 of 20000 trees
+posterior draws for 16000 of 20000 trees
+posterior draws for 18000 of 20000 trees
+posterior draws for 20000 of 20000 trees
+==  full  training trees 20000000  check trees 20000  posterior time 106.8 s for 20000 x 1000 draws
+    parameter     n MAE_log10 RMSE_log10 bias_log10 rel_width90 cov50 cov80
+          b_g 20000     0.326      0.473    0.01581       0.456 0.502 0.806
+          b_i 20000     0.252      0.402    0.05401       0.356 0.495 0.803
+       lambda 20000     0.288      0.433   -0.01821       0.241 0.498 0.799
+         mu_g 20000     0.571      0.718    0.00132       0.782 0.505 0.801
+         mu_i 20000     0.578      0.720   -0.00114       0.781 0.498 0.799
+      durspec 20000     0.158      0.295    0.02511          NA 0.521 0.817
+ b_i_over_b_g 20000     0.502      0.695    0.01015          NA 0.503 0.807
+ cov90 cov95
+ 0.907 0.954
+ 0.903 0.952
+ 0.897 0.949
+ 0.901 0.949
+ 0.899 0.948
+ 0.910 0.958
+ 0.906 0.953
+held-out loss -log q(true ln rates): ensemble 5.505  members 5.542 5.546 5.545 5.541 5.537 
+by tips: 10-20 7.297; 21-50 6.285; 51-100 5.268; 101-200 4.486; 201-500 3.471; 501-1000 2.414 
+rank chi-square (9 df; 95% limit 16.9): b_g 13, b_i 22.5, lambda 13.2, mu_g 30.4, mu_i 49.8, durspec 62.3, b_i_over_b_g 16.7 
+warning rates: mahal 9e-04, outside_range 1e-04, share_outside_above_1pct 0 
+sign of b_i - b_g: brier 0.142, brier_prior 0.25, share_confident 0.217, correct_when_confident 0.991 

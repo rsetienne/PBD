@@ -1,3 +1,13 @@
+# PBD 1.8.2
+
+**Version 2 of the trained networks of `PBD_NN()` is published**, and becomes the default of `pbd_nn_download_model()`.
+
+* `models/PBD_NN_full_v2.rds` and `models/PBD_NN_equal_b_v2.rds` (4.8 and 4.6 MB; byte for byte the files `PBD_NN_<type>_production.rds` of the run of 2026-12-15 and 16 on Habrok): trained on **20 million trees per model with 10 to 1,000 tips** and a wider prior (central 95% intervals per crown age: initiation rates **0.1** to 100, completion rate **0.001** to 100, extinction rates 0.01 to 10), with the simulator of PBD 1.8. Validation on 20,000 held-out trees per model: nominal coverage of all intervals (90%: 89.6 to 91.0%); mean absolute error of log10 for the equal_b network b 0.088, lambda 0.27, duration of speciation 0.13, for the full network b_g 0.33, b_i 0.25, lambda 0.29; lambda is recovered down to 10^-4 per crown age. Against maximum likelihood on 2,000 equal_b trees: b 0.30 / 0.087, lambda 0.52 / 0.27, duration 0.18 / 0.13 (ML / network). The report and tables are in `models/training/results_v2/`; the run is described in `models/training/README.md` (section 1.1).
+* `pbd_nn_download_model()` knows both versions; without `version` it gives `"v2"`. `PBD_NN()` uses the newest version in your folder, as before; a version 1 file is still found and used if it is the only one.
+* **New warning of `PBD_NN()` for the models of version 2**: in one corner of the prior (b_i, or b, above 15 and lambda below 0.003 per crown age) the number of incipient lineages explodes while few species complete, and 0.07% of the draws of the training were given up at 30 million living lineages; an estimated 15 to 40% of the training trees of that corner are missing. `PBD_NN()` warns when more than 5% of the posterior draws lie there, and returns the share as `share_incomplete` (`NA` for version 1). The draws given up are listed per bin in `models/training/results_v2/emergency_brake_draws.csv`.
+* The vignette `PBD_NN` still shows version 1 (it now uses only the version 1 files, also when version 2 is installed) and says so in a new paragraph on the versions.
+* `collect_results.sh` also puts the draws given up (`bad_draws_<model>.rds`) into the results tarball.
+
 # PBD 1.8.1
 
 Plotting the good and incipient parts of a tree.

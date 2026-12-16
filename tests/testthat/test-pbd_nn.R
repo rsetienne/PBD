@@ -113,3 +113,23 @@ test_that("the prior and the simulation parameters", {
   expect_equal(PBD:::pbd_nn_sim_pars(c(1, 2, 3, 4, 5), "full"), matrix(c(1, 3, 2, 4, 5), 1))
   expect_equal(PBD:::pbd_nn_sim_pars(c(1, 3, 4, 5), "equal_b"), matrix(c(1, 3, 1, 4, 5), 1))
 })
+
+test_that("the corner of the prior with missing training trees (version 2) is recognised and reported", {
+  m2 <- list(type = "full", window = c(10L, 1000L), info = list(max_lineages = 3e7))
+  reg <- PBD:::pbd_nn_incomplete_region(m2)
+  expect_identical(reg$b, "b_i"); expect_equal(reg$b_min, 15); expect_equal(reg$lambda_max, 3e-3)
+  m2$type <- "equal_b"; expect_identical(PBD:::pbd_nn_incomplete_region(m2)$b, "b")
+  expect_null(PBD:::pbd_nn_incomplete_region(list(type = "full", window = c(10L, 500L), info = list(max_lineages = 2e5))))   # version 1
+  expect_null(PBD:::pbd_nn_incomplete_region(list(type = "full", window = c(10L, 1000L), info = list())))
+  dr <- cbind(b_g = 1, b_i = c(20, 20, 5, 30), lambda = c(1e-3, 0.1, 1e-4, 2e-3), mu_g = 0.1, mu_i = 0.1)
+  expect_equal(PBD:::pbd_nn_share_incomplete(dr, reg), 0.5)
+  skip_if_not_installed("treestats", minimum_version = "1.71.13")
+  set.seed(4)
+  repeat { s <- pbd_sim_fast(c(4, 2, 4, 0.3, 0.3), age = 1); if (s$status == "ok" && s$n_species >= 10 && s$n_species <= 200) break }
+  fit <- suppressWarnings(PBD_NN(s$tree, type = "full", model = toy("PBD_NN_full_toy.rds"), n_draws = 200, seed = 1))
+  expect_true(is.na(fit$share_incomplete))                            # the toy model has no such corner
+  mt <- readRDS(toy("PBD_NN_full_toy.rds")); mt$window <- c(10L, 1000L); mt$info$max_lineages <- 3e7
+  fit2 <- suppressWarnings(PBD_NN(s$tree, type = "full", model = mt, n_draws = 200, seed = 1))
+  expect_equal(fit2$share_incomplete, mean(fit2$draws[, "b_i"] > 15 & fit2$draws[, "lambda"] < 3e-3))
+  expect_identical(any(grepl("training trees are missing", fit2$warnings)), fit2$share_incomplete > 0.05)
+})

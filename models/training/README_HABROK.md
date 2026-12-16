@@ -95,7 +95,7 @@ So, from the sandbox times, up to about 3,000 core-hours (likely 1,000 to 2,000 
 
 ## 5. The results
 
-`pbd_nn_v2_production_results.tar.gz` (version 1: `pbd_nn_production_results.tar.gz`) holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/models/training/pbd_nn_v2_production_results.tar.gz .`. The data folders `run_v2/data_<model>/` also hold `bad_draws.rds` (seed, rates and reason of every draw that was given up) and `data_summary.txt` (counts, among them the early stops; the line on the early rejection must say that its bound failed 0 times).
+`pbd_nn_v2_production_results.tar.gz` (version 1: `pbd_nn_production_results.tar.gz`) holds the two model files, the validation results (`val_<model>_val.rds`, `val_<model>.log`), the maximum likelihood results (`ml/`), the training histories, `report/report.md` with its csv tables and figures, all logs and a table of the run times and memory (`slurm_summary.tsv`). Copy it to your computer, e.g. `scp habrok:/scratch/$USER/PBD_nn/models/training/pbd_nn_v2_production_results.tar.gz .`. The data folders `run_v2/data_<model>/` also hold `bad_draws.rds` (seed, rates and reason of every draw that was given up; since PBD 1.8.2 also in the tarball as `bad_draws_<model>.rds`) and `data_summary.txt` (counts, among them the early stops; the line on the early rejection must say that its bound failed 0 times).
 
 The report has
 
@@ -103,7 +103,7 @@ The report has
 2. **the comparison where a likelihood exists** (equal_b trees): errors of ML, of the equal_b network and of the full network (whose `b_g` and `b_i` are both compared with the true `b`), for `b`, `lambda`, `mu_g`, `mu_i` and the mean duration of speciation, on all trees and on the trees where ML converged, by number of tips, and per tree how often the network is closer to the truth than ML; figure `ml_vs_nn_equal_b.pdf`;
 3. the full model's trees (`b_g != b_i`): ML with `b_g = b_i` (misspecified) against the full network for `lambda`, `mu_g`, `mu_i` and the duration of speciation, and which of `b_g`, `b_i` the ML estimate of `b` follows; figure `ml_vs_nn_full.pdf`.
 
-The models of the run of 2026-12-07 are published in the folder `models/` of the repository as `PBD_NN_full_v1.rds` and `PBD_NN_equal_b_v1.rds` (the files `PBD_NN_<type>_production.rds`, renamed); their report is in `results_v1/` (see `README.md` in this folder). To use a model in R:
+The models of the run of 2026-12-07 are published in the folder `models/` of the repository as `PBD_NN_full_v1.rds` and `PBD_NN_equal_b_v1.rds` (the files `PBD_NN_<type>_production.rds`, renamed), those of the run of 2026-12-15 and 16 as `PBD_NN_full_v2.rds` and `PBD_NN_equal_b_v2.rds`; their reports are in `results_v1/` and `results_v2/` (see `README.md` in this folder). To use a model in R:
 
 ```r
 library(PBD)

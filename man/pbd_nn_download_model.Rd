@@ -16,7 +16,8 @@ pbd_nn_download_model(
 \arguments{
 \item{type}{\code{"full"} or \code{"equal_b"}: the model, as in \code{\link{PBD_NN}}.}
 
-\item{version}{The version of the trained model, such as \code{"v1"}. Default: the newest that this version of the package knows.}
+\item{version}{The version of the trained model, \code{"v1"} or \code{"v2"}. Default: the newest that this version of the package knows
+(\code{"v2"}).}
 
 \item{dest}{The folder in which the file is saved (it is made if it does not exist). Default: the folder of the option \code{PBD.model_dir}
 if it is set; otherwise the user data folder of R, \code{tools::R_user_dir("PBD", "data")}, but only in an interactive session and after you have
@@ -47,9 +48,11 @@ The trained models (about 5 MB each) are not part of the package, because a pack
   connection or the file is not found, the function stops with a message that gives the addresses that were tried. The names of the files are
   \code{PBD_NN_<type>_<version>.rds}; \code{\link{PBD_NN}} uses the newest version that it finds.
 
-  Version 1 (\code{"v1"}) of both models was trained on 4 million trees per model with 10 to 500 tips (PBD 1.7, treestats 1.71.13). Its validation
-  and a comparison with maximum likelihood are in \code{models/training/results_v1/report.md} of the repository and in the vignette
-  \code{vignette("PBD_NN", package = "PBD")}.
+  Version 2 (\code{"v2"}, the default) of both models was trained on 20 million trees per model with 10 to 1,000 tips and a wider prior (central
+  95\% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10; PBD 1.8.1, treestats
+  1.71.13). Version 1 (\code{"v1"}) was trained on 4 million trees per model with 10 to 500 tips and initiation rates from 1 and a completion rate
+  from 0.1 (PBD 1.7). Their validation and a comparison with maximum likelihood are in \code{models/training/results_v2/report.md} and
+  \code{models/training/results_v1/report.md} of the repository; the vignette \code{vignette("PBD_NN", package = "PBD")} uses version 1.
 }
 \examples{
 \dontrun{

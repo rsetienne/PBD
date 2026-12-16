@@ -1,9 +1,9 @@
 # How the models are made, and how to make them again
 
-This folder holds the scripts that make the networks of `PBD_NN()` in the folder above, their settings and random seeds, and the report of the first run (`results_v1/`). The folder is not part of the R package (`models/` is listed in `.Rbuildignore`).
+This folder holds the scripts that make the networks of `PBD_NN()` in the folder above, their settings and random seeds, and the reports of the runs (`results_v1/`, `results_v2/`). The folder is not part of the R package (`models/` is listed in `.Rbuildignore`).
 
 * **Version 1** (`PBD_NN_full_v1.rds`, `PBD_NN_equal_b_v1.rds`, published) was made on 2026-12-07 with PBD 1.7: 4 million trees per model with 10 to 500 tips. Section 3.
-* **Version 2** is what the scripts in this folder make now (PBD 1.8): a wider prior (initiation rates from 0.1, completion rate from 0.001), trees with 10 to 1,000 tips, 20 million trees per model, and a simulator whose number of lineages is not limited. It has not been run yet. Sections 1 and 2.
+* **Version 2** (`PBD_NN_full_v2.rds`, `PBD_NN_equal_b_v2.rds`, published) is what the scripts in this folder make (PBD 1.8): a wider prior (initiation rates from 0.1, completion rate from 0.001), trees with 10 to 1,000 tips, 20 million trees per model, and a simulator whose number of lineages is not limited. It was made on 2026-12-15 and 16 with PBD 1.8.1. Sections 1 and 2; the run in section 1.1, its report in `results_v2/`.
 
 The step-by-step instructions for the Habrok cluster (installation, a trial run, the production run, what to do when a job fails) are in **`README_HABROK.md`**.
 
@@ -42,6 +42,24 @@ All settings are in `config.sh` and `prior_def.R`. With a completion rate down t
 | trees of the window with `lambda` < 0.01 (< 0.001) | 4.6% (0.6%) | 4.4% (0.6%) |
 
 So about 0.27 s (full) and 0.25 s (equal_b) per training tree in the sandbox, and the simulation of 20 million trees per model takes about 1,500 and 1,400 core-hours in the sandbox; on Habrok expect perhaps half to a third of that (each task of 50,000 trees 1.5 to 4 hours, `T_SIM` 12 hours). Training: 20 million trees of 69 float32 statistics are 5.5 GB in memory (`MEM_TRAIN` 32 GB); expect 4 to 7 minutes per pass on 8 cores, 3 to 5 hours per member (the job pauses and continues as in version 1).
+
+### 1.1 The run of 2026-12-15 and 16 (version 2)
+
+The chain ran on Habrok with `bash submit_nn.sh production` (PBD 1.8.1, treestats 1.71.13, R 4.5.1, PyTorch 2.7.1 on CPU), after a trial that gave the same trees, counts and losses as the sandbox where the scripts were written. From the submission (2026-12-15, 21:27) to the results tarball (2026-12-16, 11:48) it took 14.4 hours; all 967 jobs ended COMPLETED.
+
+| step | measured |
+|---|---|
+| simulation | full: 100.7 million draws for 20.02 million trees (19.9%), 1,228 core-hours; equal_b: 122.2 million draws (16.4%), 1,301 core-hours. A task of 50,000 trees took 0.9 to 4.5 hours (median 3.0 and 3.2), at most 2.3 GB. Given up: emergency brake 71,268 and 75,691 draws (0.071% and 0.062%; they took 242 and 262 core-hours, a fifth of the simulation), time limit 2 and 1, no surviving clade after 100,000 attempts 304,914 and 487,262 (extinction far above initiation). The bound of the early rejection never failed; it repeated 10.3 million (full) and 0.42 million (equal_b) attempts early. |
+| merge | 9 to 10 minutes, 18 to 19 GB |
+| training | 160 s per pass on 8 cores; 1.7 to 3.4 hours per member (40 passes), 7 to 8 GB. The validation loss fell until the end (best pass 40, once 39), with a gap of about 0.014 (full) and 0.001 (equal_b) to the training loss. |
+| validation | 2.5 minutes per model; R against PyTorch: largest difference of the log density 1.0e-05 (full) and 4.3e-06 (equal_b) |
+| maximum likelihood | 150 jobs, 9.4 core-hours |
+
+In all about 2,700 core-hours, nearly all simulation.
+
+**Results** (`results_v2/report.md`; 20,000 held-out check trees per model): the 50, 80, 90 and 95% intervals have their nominal coverage for every rate (90% intervals: 89.6 to 91.0%); rank statistics (9 df, 95% limit 16.9) are all below the limit for the equal_b network, and for the full network above it for b_i (22.5), mu_g (30.4), mu_i (49.8) and the duration of speciation (62.3), with good coverage. Mean absolute error of log10 of the posterior median: equal_b b 0.088, lambda 0.27, duration of speciation 0.13; full b_g 0.33, b_i 0.25, lambda 0.29, duration 0.16; the errors fall with the number of tips (lambda, equal_b: 0.45 for 10 to 20 tips, 0.083 for 501 to 1,000). The extinction rates stay close to the prior (90% intervals about 79% as wide). P(b_i > b_g) of the full network: Brier score 0.142; above 0.95 or below 0.05 on 21.7% of the trees, then right in 99.1%. Maximum likelihood on 2,000 equal_b trees: converged on 74%, mean absolute error of log10 against the equal_b network b 0.30 / 0.087, lambda 0.52 / 0.27, duration 0.18 / 0.13 (the network closer to the truth on 61, 62 and 63% of the trees). Version 2 is not directly comparable with version 1, whose prior was narrower.
+
+**The draws given up at the emergency brake** (`results_v2/emergency_brake_draws.csv`: per bin of log10 b_i (or b) and log10 lambda, the draws given up, the check trees and the training trees estimated from them). 99% of them have b_i (or b) above 15 and lambda below 0.003 per crown age; that corner holds about 95,000 training trees per model (0.5%), against 70,000 (full) and 76,000 (equal_b) draws given up. In the sandbox, 2 of 8 such draws simulated again with a limit of 50 million gave trees of the window, 1 gave more than 1,000 tips and 5 passed 50 million again, so 25 to 85% of them would have given a tree of the window; then 15 to 40% of the training trees of the corner are missing. The networks are therefore less informed in that corner, and `PBD_NN()` (PBD 1.8.2) warns when more than 5% of the posterior lies there. (On a tree simulated in the corner, with b_i 18 and lambda 0.0004 per crown age, 572 tips and 26 million lineages, the full network still gave b_i 17.7 (16.4 to 21.7) and lambda 0.00053 (0.00027 to 0.0012).) A later run could re-simulate the draws given up, from their stored seeds, with a larger limit on nodes with more memory.
 
 ## 2. The steps of the chain
 

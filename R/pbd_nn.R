@@ -237,6 +237,20 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
   out
 }
 
+# The corner of the prior in which training trees are missing because their simulation was given up (emergency brake on the number of living
+# lineages of pbd_sim_fast), per crown age, or NULL. Version 2 (max_lineages 3e7, window 10-1000): b_i (or b) > 15 and lambda < 0.003 hold 99% of
+# the draws given up (71,270 of 100.7 million draws, full; 75,692 of 122.2 million, equal_b) and about 95,000 of the 20 million training trees; with
+# 25 to 85% of the draws given up ending in the window (re-simulations with a limit of 50 million), 15 to 40% of the trees of the corner are missing
+# (models/training/results_v2/emergency_brake_draws.csv).
+pbd_nn_incomplete_region <- function(model) {
+  i <- model$info
+  if (is.null(i$max_lineages) || !isTRUE(all.equal(as.numeric(i$max_lineages), 3e7)) ||
+      !identical(as.integer(model$window), c(10L, 1000L))) return(NULL)
+  list(b = if (identical(model$type, "full")) "b_i" else "b", b_min = 15, lambda_max = 3e-3, missing = "15 to 40%", brake = 3e7)
+}
+pbd_nn_share_incomplete <- function(draws, reg) mean(draws[, reg$b] > reg$b_min & draws[, "lambda"] < reg$lambda_max)
+pbd_nn_incomplete_warn <- 0.05
+
 #' Neural posterior estimation of the parameters of the protracted birth-death model
 #'
 #' Estimates the rates of the protracted birth-death model from one reconstructed tree with a trained neural
@@ -249,7 +263,7 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #' The network was trained on trees simulated with \code{\link{pbd_sim_fast}} (the exact protracted process),
 #' with rates drawn from the prior of the model file, a crown age of 1 and one random representative per
 #' extant species, conditioned on both crown lineages having a representative and on the number of tips being
-#' within the window of the model file (by default 10 to 500). Its input is the vector of summary statistics of
+#' within the window of the model file (10 to 1,000 tips for version 2, 10 to 500 for version 1). Its input is the vector of summary statistics of
 #' \code{\link{pbd_nn_features}} (the statistics of \pkg{treestats}). The rates are estimated per crown age and
 #' returned per unit of your time (divided by \code{crown_age}).
 #'
@@ -257,6 +271,13 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #' are restricted to the region that the prior can reach (8 prior standard deviations of ln(rate) around the
 #' centre); \code{share_outside} is the share of the first draws that fell outside, and a warning is given if it is
 #' above 1\%.
+#'
+#' For the models of version 2, training trees are missing in one corner of the prior: where the initiation rate
+#' (b_i, or b) is above 15 and the completion rate below 0.003 per crown age, the number of incipient lineages
+#' explodes while few species complete, and draws whose simulation reached 30 million living lineages were given
+#' up; an estimated 15 to 40\% of the training trees of that corner are missing, so that the posterior may give
+#' that corner too little weight. \code{share_incomplete} is the share of the posterior draws in that corner, and a warning is given if it
+#' is above 5\%.
 #'
 #' @param phy An ultrametric, binary tree (class \code{phylo}, or a Newick string) with all extant species of the
 #'   clade.
@@ -274,11 +295,12 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 #'   rate, per unit of time, and of the mean duration of speciation, \code{durspec_mean}, in units of time; for the full
 #'   model also of the ratio b_i / b_g; the column \code{median_per_crown_age} has the medians with the crown age as
 #'   the unit of time), \code{prob_bi_gt_bg} (full model: posterior probability that b_i > b_g), \code{draws}
-#'   (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside}, \code{warnings},
-#'   \code{prior} and \code{type}.
+#'   (per crown age), \code{features}, \code{crown_age}, \code{n_tips}, \code{share_outside},
+#'   \code{share_incomplete} (\code{NA} for a model without such a corner), \code{warnings}, \code{prior} and \code{type}.
 #' @details The trained models (about 5 MB each) are not part of the package. Download a model once with
-#'   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. The published models (version 1) were
-#'   trained on 4 million trees per model; their validation and a comparison with maximum likelihood are in the vignette
+#'   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was
+#'   trained on 20 million trees per model, version 1 on 4 million (see \code{\link{pbd_nn_download_model}}); how to use
+#'   them, and the validation of version 1 and a comparison with maximum likelihood, are in the vignette
 #'   \code{vignette("PBD_NN", package = "PBD")}.
 #' @seealso \code{\link{pbd_nn_download_model}}, \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
 #' @examples
@@ -324,6 +346,13 @@ PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = N
   if (share_outside > pbd_nn_outside_warn) {
     warn <- c(warn, sprintf("%.1f%% of the posterior draws were outside the region that the prior can reach and were replaced; the network may be unreliable for this tree", 100 * share_outside))
   }
+  reg <- pbd_nn_incomplete_region(model)
+  share_incomplete <- if (is.null(reg)) NA_real_ else pbd_nn_share_incomplete(dr, reg)
+  if (check && !is.null(reg) && share_incomplete > pbd_nn_incomplete_warn) {
+    warn <- c(warn, sprintf(paste0("%.0f%% of the posterior draws have %s above %g and lambda below %g per crown age, where %s of the training trees are missing ",
+                                   "(their simulation was given up at %g living lineages): the network has seen too few trees there and may give that corner too little weight"),
+                            100 * share_incomplete, reg$b, reg$b_min, reg$lambda_max, reg$missing, reg$brake))
+  }
   pn <- model$par
   per_time <- dr / crown_age
   if (type == "full") { bi <- per_time[, "b_i"]; bg <- per_time[, "b_g"] } else { bi <- per_time[, "b"] }
@@ -341,7 +370,7 @@ PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = N
   rownames(summ) <- NULL
   for (w in warn) warning(w, call. = FALSE)
   res <- list(summary = summ, type = type, draws = dr, crown_age = crown_age, n_tips = S, level = level,
-              features = f, share_outside = share_outside, warnings = warn, prior = model$prior,
+              features = f, share_outside = share_outside, share_incomplete = share_incomplete, warnings = warn, prior = model$prior,
               prob_bi_gt_bg = if (type == "full") mean(dr[, "b_i"] > dr[, "b_g"]) else NA_real_,
               model_info = model$info)
   class(res) <- "pbd_nn"
