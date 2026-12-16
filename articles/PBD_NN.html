@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
       </span>
     </div>
 
@@ -84,7 +84,7 @@ birth-death model with a neural network</h1>
                         <h4 data-toc-skip class="author">Rampal S.
 Etienne</h4>
             
-            <h4 data-toc-skip class="date">Package version 1.7.1</h4>
+            <h4 data-toc-skip class="date">Package version 1.8.2</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/rsetienne/PBD/blob/master/vignettes/PBD_NN.Rmd" class="external-link"><code>vignettes/PBD_NN.Rmd</code></a></small>
       <div class="hidden name"><code>PBD_NN.Rmd</code></div>
@@ -227,6 +227,22 @@ requested type in the folder of the option <code>PBD.model_dir</code>
 (or, if that option is not set, in the folder
 <code>tools::R_user_dir("PBD", "data")</code>), and it stops with a
 message if there is none.</p>
+<p><strong>Versions.</strong> Since PBD 1.8.2
+<code><a href="../reference/pbd_nn_download_model.html">pbd_nn_download_model()</a></code> gives version 2 of the networks by
+default: trained on 20 million trees per model with 10 to 1,000 tips and
+a wider prior (central 95% intervals per crown age: initiation rates 0.1
+to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10).
+Version 1 was trained on 4 million trees per model with 10 to 500 tips,
+initiation rates from 1 and a completion rate from 0.1. <strong>This
+document shows version 1</strong>
+(<code>pbd_nn_download_model("equal_b", version = "v1")</code>): its
+numbers and figures are those of version 1. The validation of version 2
+and its comparison with maximum likelihood are in the folder
+<code>models/training/results_v2</code> of the repository. In one corner
+of the prior of version 2 (initiation rate above 15 and completion rate
+below 0.003 per crown age) some training trees are missing, and
+<code><a href="../reference/PBD_NN.html">PBD_NN()</a></code> warns when the posterior lies there (see
+<code><a href="../reference/PBD_NN.html">?PBD_NN</a></code>).</p>
 <p>The argument <code>model</code> also takes a file name or a model
 object. A model file is read every time <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code> is called;
 to analyse many trees, read it once:</p>

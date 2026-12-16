@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
       </span>
     </div>
 
@@ -83,7 +83,7 @@
                         <h4 data-toc-skip class="author">Richel
 Bilderbeek &amp; Rampal S. Etienne</h4>
             
-            <h4 data-toc-skip class="date">2026-12-09</h4>
+            <h4 data-toc-skip class="date">2026-12-16</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/rsetienne/PBD/blob/master/vignettes/PBD_ML_demo.Rmd" class="external-link"><code>vignettes/PBD_ML_demo.Rmd</code></a></small>
       <div class="hidden name"><code>PBD_ML_demo.Rmd</code></div>
@@ -117,15 +117,12 @@ model.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">$</span><span class="va">recontree</span><span class="op">)</span></span></code></pre></div>
 <p><img src="PBD_ML_demo_files/figure-html/unnamed-chunk-3-1.png" class="r-plt" alt="" width="700"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">$</span><span class="va">igtree.extant</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## no colors provided. using the following legend:</span></span>
-<span><span class="co">##         g         i </span></span>
-<span><span class="co">##   "black" "#DF536B"</span></span></code></pre>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">$</span><span class="va">igtree.extant</span><span class="op">)</span>  <span class="co"># incipient parts gray; also style = "solid-dashed" or "black-red"</span></span></code></pre></div>
 <p><img src="PBD_ML_demo_files/figure-html/unnamed-chunk-3-2.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">$</span><span class="va">tree</span><span class="op">)</span></span></code></pre></div>
 <p><img src="PBD_ML_demo_files/figure-html/unnamed-chunk-3-3.png" class="r-plt" alt="" width="700"></p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##  [1] "tree"           "stree_random"   "stree_oldest"   "stree_youngest"</span></span>
 <span><span class="co">##  [5] "L"              "sL_random"      "sL_oldest"      "sL_youngest"   </span></span>
@@ -133,7 +130,7 @@ model.</p>
 <span><span class="co">## [13] "L0"</span></span></code></pre>
 <p>Now we try to recover the parameters by maximum likelihood
 estimation:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">brts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/ape/man/branching.times.html" class="external-link">branching.times</a></span><span class="op">(</span><span class="va">phylogenies</span><span class="op">$</span><span class="va">recontree</span><span class="op">)</span>  <span class="co"># branching times</span></span>
 <span><span class="va">init_b</span> <span class="op">&lt;-</span> <span class="fl">0.2</span>  <span class="co"># speciation-initiation rate</span></span>
 <span><span class="va">init_mu_1</span> <span class="op">&lt;-</span> <span class="fl">0.05</span>  <span class="co"># extinction rate of good species</span></span>
@@ -156,7 +153,7 @@ estimation:</p>
 <span><span class="co"># Give the likelihood of the phylogeny (instead of the likelihood of the branching times)</span></span>
 <span><span class="va">btorph</span> <span class="op">&lt;-</span> <span class="fl">1</span></span></code></pre></div>
 <p>Maximum likelihood estimation can now be performed:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pbd_ML.html">pbd_ML</a></span><span class="op">(</span></span>
 <span>  brts <span class="op">=</span> <span class="va">brts</span>,</span>
 <span>  initparsopt <span class="op">=</span> <span class="va">initparsopt</span>, </span>
@@ -169,7 +166,7 @@ estimation:</p>
 <pre><code><span><span class="co">## The maximum likelihood is: -33.0663240983392.</span></span>
 <span><span class="co">## The corresponding parameters are: 0.2642439 6.424792e-10 0.04250931</span></span></code></pre>
 <p>The ML parameter estimates are:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -192,10 +189,10 @@ estimation:</p>
 </tr></tbody>
 </table>
 <p>Comparing the known true value with the recovered values:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">loglik_true</span> <span class="op">&lt;-</span> <span class="fu">PBD</span><span class="fu">::</span><span class="fu"><a href="../reference/pbd_loglik.html">pbd_loglik</a></span><span class="op">(</span><span class="va">pars</span>, brts <span class="op">=</span> <span class="va">brts</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## Parameters: 0.3, 0.2, 0.3, 0.1, 0.1, Loglikelihood: -36.539337</span></span></code></pre>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span>
 <span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">df</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">b_1</span>, <span class="va">mu_1</span>, <span class="va">la_1</span>, <span class="va">mu_2</span>, <span class="va">loglik_true</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/row.names.html" class="external-link">row.names</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"true"</span><span class="op">)</span></span>
@@ -244,7 +241,7 @@ parametric bootstrap.</p>
 <li>Perform ML estimation on the simulated data</li>
 <li>Go to 2 depending on the setting of endmc.</li>
 </ol>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">endmc</span> <span class="op">&lt;-</span> <span class="fl">10</span> <span class="co"># Sets the number of simulations for the bootstrap</span></span>
 <span></span>
 <span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pbd_bootstrap.html">pbd_bootstrap</a></span><span class="op">(</span></span>
@@ -294,7 +291,7 @@ parametric bootstrap.</p>
 <span><span class="co">## Simulated data set 10 out of 10 </span></span>
 <span><span class="co">## The maximum likelihood is: -94.9736834928226.</span></span>
 <span><span class="co">## The corresponding parameters are: 6.822186 6.47827 0.00796362</span></span></code></pre>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">b</span><span class="op">[[</span><span class="fl">3</span><span class="op">]</span><span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <colgroup>
@@ -450,7 +447,7 @@ parametric bootstrap.</p>
 <li>The ML estimates for simulations run with those estimates</li>
 </ul>
 <p>Putting this in a table:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span><span class="va">df</span>, </span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    b <span class="op">=</span> <span class="va">b</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">b</span>, </span>
@@ -486,7 +483,7 @@ parametric bootstrap.</p>
 <span><span class="co">## 8    0.2731540 4.576958e-06 0.050923109 4.576958e-06 -38.97566  3    0</span></span>
 <span><span class="co">## 9    0.4716201 2.005959e-06 0.003967112 2.005959e-06 -41.75817  3    0</span></span>
 <span><span class="co">## 10   6.8221865 6.478270e+00 0.007963620 6.478270e+00 -94.97368  3    0</span></span></code></pre>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/row.names.html" class="external-link">row.names</a></span><span class="op">(</span><span class="va">dg</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ML"</span>, <span class="st">"true"</span>, <span class="st">"ML2"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"BS"</span>, <span class="fl">1</span><span class="op">:</span><span class="va">endmc</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span><span class="va">dg</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
@@ -636,7 +633,7 @@ parametric bootstrap.</p>
 <p>We expect rows ML and ML2 to be identical. Their values are indeed
 very similar.</p>
 <p>We can calculate the loglikelihood for</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ml_b</span> <span class="op">&lt;-</span> <span class="va">b</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">b</span></span>
 <span><span class="va">ml_mu_1</span> <span class="op">&lt;-</span> <span class="va">b</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">mu_1</span></span>
 <span><span class="va">ml_la_1</span> <span class="op">&lt;-</span> <span class="va">b</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">lambda_1</span></span>

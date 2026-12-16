@@ -3,7 +3,10 @@
 of PBD_NN: all statistics of the package treestats
 (treestats::calc_all_stats(), see Janzen &amp;amp; Etienne 2024) of the tree
 scaled to a crown age of 1, except the crown age and the tree height (which
-are then 1), each transformed with sign(x) * log(1 + abs(x))."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+are then 1), each transformed with sign(x) * log(1 + abs(x)). It needs
+treestats 1.71.13 or newer (older versions do not compute
+mean_inv_branch_dist and call sshape blum); the networks
+were trained with treestats 1.71.13."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
 <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
 <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
 <![endif]--></head><body data-spy="scroll" data-target="#toc">
@@ -21,7 +24,7 @@ are then 1), each transformed with sign(x) * log(1 + abs(x))."><!-- mathjax --><
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
       </span>
     </div>
 
@@ -70,7 +73,10 @@ are then 1), each transformed with sign(x) * log(1 + abs(x))."><!-- mathjax --><
 of <code><a href="PBD_NN.html">PBD_NN</a></code>: all statistics of the package <span class="pkg">treestats</span>
 (<code><a href="https://thijsjanzen.github.io/treestats/reference/calc_all_stats.html" class="external-link">treestats::calc_all_stats()</a></code>, see Janzen &amp; Etienne 2024) of the tree
 scaled to a crown age of 1, except the crown age and the tree height (which
-are then 1), each transformed with <code>sign(x) * log(1 + abs(x))</code>.</p>
+are then 1), each transformed with <code>sign(x) * log(1 + abs(x))</code>. It needs
+<span class="pkg">treestats</span> 1.71.13 or newer (older versions do not compute
+<code>mean_inv_branch_dist</code> and call <code>sshape</code> <code>blum</code>); the networks
+were trained with <span class="pkg">treestats</span> 1.71.13.</p>
     </div>
 
     <div id="ref-usage">

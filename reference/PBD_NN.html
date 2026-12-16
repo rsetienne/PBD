@@ -22,7 +22,7 @@ incipient species (mu_g, mu_i)."><!-- mathjax --><script src="https://cdnjs.clou
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
       </span>
     </div>
 
@@ -150,24 +150,31 @@ summary statistics outside the range of the training trees, or an unusual combin
   rate, per unit of time, and of the mean duration of speciation, <code>durspec_mean</code>, in units of time; for the full
   model also of the ratio b_i / b_g; the column <code>median_per_crown_age</code> has the medians with the crown age as
   the unit of time), <code>prob_bi_gt_bg</code> (full model: posterior probability that b_i &gt; b_g), <code>draws</code>
-  (per crown age), <code>features</code>, <code>crown_age</code>, <code>n_tips</code>, <code>share_outside</code>, <code>warnings</code>,
-  <code>prior</code> and <code>type</code>.</p>
+  (per crown age), <code>features</code>, <code>crown_age</code>, <code>n_tips</code>, <code>share_outside</code>,
+  <code>share_incomplete</code> (<code>NA</code> for a model without such a corner), <code>warnings</code>, <code>prior</code> and <code>type</code>.</p>
     </div>
     <div id="details">
     <h2>Details</h2>
     <p>The network was trained on trees simulated with <code><a href="pbd_sim_fast.html">pbd_sim_fast</a></code> (the exact protracted process),
 with rates drawn from the prior of the model file, a crown age of 1 and one random representative per
 extant species, conditioned on both crown lineages having a representative and on the number of tips being
-within the window of the model file (by default 10 to 500). Its input is the vector of summary statistics of
+within the window of the model file (10 to 1,000 tips for version 2, 10 to 500 for version 1). Its input is the vector of summary statistics of
 <code><a href="pbd_nn_features.html">pbd_nn_features</a></code> (the statistics of <span class="pkg">treestats</span>). The rates are estimated per crown age and
 returned per unit of your time (divided by <code>crown_age</code>).</p>
 <p>The prior is lognormal for every rate (independent; see the element <code>prior</code> of the result). Posterior draws
 are restricted to the region that the prior can reach (8 prior standard deviations of ln(rate) around the
 centre); <code>share_outside</code> is the share of the first draws that fell outside, and a warning is given if it is
 above 1%.</p>
+<p>For the models of version 2, training trees are missing in one corner of the prior: where the initiation rate
+(b_i, or b) is above 15 and the completion rate below 0.003 per crown age, the number of incipient lineages
+explodes while few species complete, and draws whose simulation reached 30 million living lineages were given
+up; an estimated 15 to 40% of the training trees of that corner are missing, so that the posterior may give
+that corner too little weight. <code>share_incomplete</code> is the share of the posterior draws in that corner, and a warning is given if it
+is above 5%.</p>
 <p>The trained models (about 5 MB each) are not part of the package. Download a model once with
-  <code><a href="pbd_nn_download_model.html">pbd_nn_download_model</a></code>; <code>PBD_NN</code> never downloads by itself. The published models (version 1) were
-  trained on 4 million trees per model; their validation and a comparison with maximum likelihood are in the vignette
+  <code><a href="pbd_nn_download_model.html">pbd_nn_download_model</a></code>; <code>PBD_NN</code> never downloads by itself. Version 2 of the published models was
+  trained on 20 million trees per model, version 1 on 4 million (see <code><a href="pbd_nn_download_model.html">pbd_nn_download_model</a></code>); how to use
+  them, and the validation of version 1 and a comparison with maximum likelihood, are in the vignette
   <code><a href="../articles/PBD_NN.html">vignette("PBD_NN", package = "PBD")</a></code>.</p>
     </div>
     <div id="see-also">

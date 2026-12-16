@@ -18,7 +18,7 @@ the checksum that is stored in the package."><!-- mathjax --><script src="https:
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.1</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
       </span>
     </div>
 
@@ -87,7 +87,8 @@ the checksum that is stored in the package.</p>
 
 
 <dt id="arg-version">version<a class="anchor" aria-label="anchor" href="#arg-version"></a></dt>
-<dd><p>The version of the trained model, such as <code>"v1"</code>. Default: the newest that this version of the package knows.</p></dd>
+<dd><p>The version of the trained model, <code>"v1"</code> or <code>"v2"</code>. Default: the newest that this version of the package knows
+(<code>"v2"</code>).</p></dd>
 
 
 <dt id="arg-dest">dest<a class="anchor" aria-label="anchor" href="#arg-dest"></a></dt>
@@ -124,9 +125,11 @@ not there from the branch <code>develop</code>).</p></dd>
   file and compared with the md5 checksum of the package; a file that does not agree is not kept and the function stops. If there is no internet
   connection or the file is not found, the function stops with a message that gives the addresses that were tried. The names of the files are
   <code>PBD_NN_&lt;type&gt;_&lt;version&gt;.rds</code>; <code><a href="PBD_NN.html">PBD_NN</a></code> uses the newest version that it finds.</p>
-<p>Version 1 (<code>"v1"</code>) of both models was trained on 4 million trees per model with 10 to 500 tips (PBD 1.7, treestats 1.71.13). Its validation
-  and a comparison with maximum likelihood are in <code>models/training/results_v1/report.md</code> of the repository and in the vignette
-  <code><a href="../articles/PBD_NN.html">vignette("PBD_NN", package = "PBD")</a></code>.</p>
+<p>Version 2 (<code>"v2"</code>, the default) of both models was trained on 20 million trees per model with 10 to 1,000 tips and a wider prior (central
+  95% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10; PBD 1.8.1, treestats
+  1.71.13). Version 1 (<code>"v1"</code>) was trained on 4 million trees per model with 10 to 500 tips and initiation rates from 1 and a completion rate
+  from 0.1 (PBD 1.7). Their validation and a comparison with maximum likelihood are in <code>models/training/results_v2/report.md</code> and
+  <code>models/training/results_v1/report.md</code> of the repository; the vignette <code><a href="../articles/PBD_NN.html">vignette("PBD_NN", package = "PBD")</a></code> uses version 1.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
