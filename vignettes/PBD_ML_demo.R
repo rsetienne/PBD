@@ -1,11 +1,11 @@
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 rm(list = ls())
 library(PBD)
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 library(ape)
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 seed <- 43
 set.seed(seed)
 b_1 <- 0.3 # speciation-initiation rate of good species
@@ -17,12 +17,12 @@ pars <- c(b_1, la_1, b_2, mu_1, mu_2)
 age <- 15 # the age for the simulation 
 phylogenies <- pbd_sim(pars = pars, age = age)
 plot(phylogenies$recontree)
-plot(phylogenies$igtree.extant)
+plot(phylogenies$igtree.extant)  # incipient parts gray; also style = "solid-dashed" or "black-red"
 plot(phylogenies$tree)
 names(phylogenies)
 
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 brts <- branching.times(phylogenies$recontree)  # branching times
 init_b <- 0.2  # speciation-initiation rate
 init_mu_1 <- 0.05  # extinction rate of good species
@@ -45,7 +45,7 @@ cond <- 1
 # Give the likelihood of the phylogeny (instead of the likelihood of the branching times)
 btorph <- 1
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 r <- pbd_ML(
   brts = brts,
   initparsopt = initparsopt, 
@@ -56,17 +56,17 @@ r <- pbd_ML(
   verbose = FALSE
 )
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 knitr::kable(r)
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 loglik_true <- PBD::pbd_loglik(pars, brts = brts)
 df <- as.data.frame(r)
 df <- rbind(df, c(b_1, mu_1, la_1, mu_2, loglik_true, NA, NA))
 row.names(df) <- c("ML", "true")
 knitr::kable(df)
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 
 endmc <- 10 # Sets the number of simulations for the bootstrap
 
@@ -83,7 +83,7 @@ b <- pbd_bootstrap(
 )
 knitr::kable(b[[3]])
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 dg <- rbind(df, 
   list(
     b = b[[1]]$b, 
@@ -109,7 +109,7 @@ dg
 row.names(dg) <- c("ML", "true", "ML2", paste("BS", 1:endmc, sep = ""))
 knitr::kable(dg)
 
-## ------------------------------------------------------------------------
+## -----------------------------------------------------------------------------
 ml_b <- b[[1]]$b
 ml_mu_1 <- b[[1]]$mu_1
 ml_la_1 <- b[[1]]$lambda_1
