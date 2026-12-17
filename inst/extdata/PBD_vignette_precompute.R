@@ -1,6 +1,6 @@
 # PBD_vignette_precompute.R
 #
-# Makes the file PBD_vignette_results.rds that the vignette "PBD_NN" reads.
+# Makes the file PBD_vignette_results.rds that the vignette "PBD" reads.
 # The vignette would need the trained neural networks (which are not in the package) and would take long to build (maximum likelihood, profile
 # likelihoods, Markov chain Monte Carlo) if it did these computations itself.  Everything here is made by the functions of the package (and the
 # package coda for the convergence diagnostics), with the seeds given below, so the file can be made again:

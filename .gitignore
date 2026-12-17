@@ -20,3 +20,6 @@ src/*.gcno
 **/Rplots.pdf
 Meta
 docs
+
+# folders that knitting a vignette leaves behind
+vignettes/*_files/

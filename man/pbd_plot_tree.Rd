@@ -36,7 +36,9 @@ as named vectors, for example \code{col = c(i = "blue")} or
 \item{show.tip.label}{Show the names of the tips (default: only for trees
 of at most 100 tips).}
 
-\item{legend}{Add a legend (good, incipient) in the top left corner.}
+\item{legend}{Add a legend (good, incipient) in the top left corner, in a
+band above the tree that is kept free for it (unless \code{y.lim} is
+given).}
 
 \item{...}{Passed to \code{ape::plot.phylo()}, for example \code{cex},
 \code{root.edge}, \code{x.lim} or \code{main} (only the default type

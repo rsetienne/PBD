@@ -301,7 +301,7 @@ pbd_nn_incomplete_warn <- 0.05
 #'   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was
 #'   trained on 20 million trees per model, version 1 on 4 million (see \code{\link{pbd_nn_download_model}}); how to use
 #'   them, and the validation of version 2 and a comparison with maximum likelihood, are in the vignette
-#'   \code{vignette("PBD_NN", package = "PBD")}.
+#'   \code{vignette("PBD", package = "PBD")}.
 #' @seealso \code{\link{pbd_nn_download_model}}, \code{\link{pbd_nn_features}}, \code{\link{pbd_sim_fast}}, \code{\link{pbd_ML}}
 #' @examples
 #' \dontrun{
@@ -392,7 +392,7 @@ print.pbd_nn <- function(x, digits = 3, ...) {
 summary.pbd_nn <- function(object, ...) object$summary
 
 #' @param x A \code{pbd_nn} object.
-#' @param which \code{"marginal"} (default): the posterior of each rate (per crown age, log10 scale; histogram) against the prior (dashed line);
+#' @param which \code{"marginal"} (default): the posterior of each rate (per crown age, on a log scale; histogram) against the prior (dashed line);
 #'   \code{"pairs"}: pairs plot of the posterior draws (log10 of the rates per crown age), which shows trade-offs between rates.
 #' @param ... Further arguments for plotting.
 #' @rdname PBD_NN
@@ -400,18 +400,46 @@ summary.pbd_nn <- function(object, ...) object$summary
 plot.pbd_nn <- function(x, which = c("marginal", "pairs"), ...) {
   which <- match.arg(which)
   d <- log10(x$draws); pn <- colnames(d)
-  if (which == "pairs") { graphics::pairs(d, pch = ".", labels = paste("log10", pn), ...); return(invisible(x)) }
-  op <- graphics::par(mfrow = c(1, length(pn)), mar = c(4, 2.5, 2, 0.5)); on.exit(graphics::par(op))
+  if (which == "pairs") {
+    graphics::pairs(d, pch = ".", labels = paste0(pn, "\n(log10)"), gap = 0.4, las = 1, cex.labels = 1.2, ...)
+    return(invisible(x))
+  }
+  # one panel per rate, three per row, and the legend in the next free panel
+  nc <- min(length(pn), 3); nr <- ceiling((length(pn) + 1) / nc)
+  op <- graphics::par(mfrow = c(nr, nc), mar = c(4, 4, 2, 0.8), mgp = c(2.4, 0.7, 0)); on.exit(graphics::par(op))
   pr <- x$prior
+  col_post <- grDevices::adjustcolor("#257de0", alpha.f = 0.45)
   for (j in seq_along(pn)) {
     m <- pr$meanlog[j] / log(10); s <- pr$sdlog[j] / log(10)       # the lognormal prior is a normal density on the log10 scale
     rng <- range(m + c(-3.5, 3.5) * s, stats::quantile(d[, j], c(0.001, 0.999)))
     xj <- d[, j][d[, j] >= rng[1] & d[, j] <= rng[2]]
     h <- graphics::hist(xj, breaks = seq(rng[1], rng[2], length.out = 61), plot = FALSE)
     xx <- seq(rng[1], rng[2], length.out = 200)
-    graphics::plot(h, freq = FALSE, xlim = rng, ylim = c(0, max(h$density, stats::dnorm(m, m, s))), main = pn[j],
-                   xlab = paste("log10", pn[j], "per crown age"), ylab = "", col = "grey70", border = NA, ...)
-    graphics::lines(xx, stats::dnorm(xx, m, s), lty = 2)
+    graphics::plot(h, freq = FALSE, xlim = rng, ylim = c(0, 1.05 * max(h$density, stats::dnorm(m, m, s))), main = pn[j],
+                   xlab = paste(pn[j], "per crown age (log scale)"), ylab = "density", col = col_post, border = "white",
+                   xaxt = "n", las = 1, cex.main = 1, ...)
+    pbd_log_axis(1, rng)
+    graphics::lines(xx, stats::dnorm(xx, m, s), lty = 2, col = "grey30")
   }
+  graphics::par(mar = c(0, 0, 0, 0)); graphics::plot.new()
+  graphics::legend("left", legend = c("posterior", "prior"), col = c(col_post, "grey30"), pch = c(15, NA), pt.cex = c(2.5, 1),
+                   lty = c(NA, 2), bty = "n", inset = 0.05)
   invisible(x)
+}
+
+# an axis of a log10 scale, labelled with the values themselves (0.01, 0.1, 1, ...; also 2 and 5 times a power of ten when the range is
+# short), or with 10^k for every tick when one of them is below 0.001 or above 1000
+pbd_log_axis <- function(side, lim, cex.axis = 0.85) {
+  k <- floor(lim[1]):ceiling(lim[2])
+  at <- if (diff(lim) < 2.5) sort(c(k, k + log10(2), k + log10(5))) else k
+  at <- at[at >= lim[1] - 1e-9 & at <= lim[2] + 1e-9]
+  if (diff(lim) >= 2.5 && length(at) > 7) at <- at[at %% 2 == 0]   # every other power of ten
+  if (any(abs(at) > 3 + 1e-9)) {
+    at <- at[abs(at - round(at)) < 1e-9]
+    labs <- as.expression(lapply(round(at), function(e) bquote(10^.(e))))
+  } else {
+    labs <- vapply(10^at, function(v) format(signif(v, 1), scientific = FALSE, drop0trailing = TRUE, trim = TRUE), "")
+  }
+  graphics::axis(side, at = at, labels = labs, las = 1, cex.axis = cex.axis)
+  invisible(at)
 }
