@@ -1,3 +1,10 @@
+# PBD 1.8.6
+
+* **`pbd_sim()` with an infinite speciation-completion rate** (`pars[2] = Inf`) stopped with the error "missing value where TRUE/FALSE needed" (the rate of completion events was `Inf * 0`). It now gives the model without protractedness: an incipient species completes speciation at its initiation, so the process is the constant-rate birth-death process with speciation rate `b_1` and extinction rate `mu_1` (`b_2` and `mu_2` play no role). Every lineage is a species of its own: `tree`, `stree_random`, `stree_oldest`, `stree_youngest` and `recontree` have the same branching times, and `igtree.extinct` and `igtree.extant` have no incipient parts. Checked: the number of tips agrees with that of a birth-death process conditioned on the survival of both crown lineages.
+* **`pbd_sim_fast()`** refused `la = Inf` ("pars must be 5 finite rates"); it now gives the same birth-death model (also with `max_species`, `full_tree` and `return_L`).
+* `pbd_sim()` checks its rates: 5 rates >= 0, and only `pars[2]` can be `Inf` (before, other values gave obscure errors). For finite rates both simulators give exactly the same results as before for the same seed (checked on 30 rate sets).
+* The vignette mentions `lambda = Inf`; tests for both simulators.
+
 # PBD 1.8.5
 
 * **One vignette instead of two**: `vignette("PBD", package = "PBD")` replaces `PBD_ML_demo` and `PBD_NN`. It covers the model and the order of the rates in the different functions (Section 1), simulation with `pbd_sim()` and `pbd_sim_fast()` and the trees that they return (2), plotting the good and incipient parts of a tree in the styles `"black-gray"`, `"solid-dashed"` and `"black-red"` and with your own colours and line types (3), maximum likelihood and the parametric bootstrap (4, the former `PBD_ML_demo`), and the neural networks with their comparison with maximum likelihood (5 to 16, the former `PBD_NN`). The example of maximum likelihood now passes the rates to `pbd_loglik()` in its own order (`b`, `mu_1`, `lambda_1`, `mu_2`; the old demo passed them in the order of `pbd_sim()`, so its log-likelihood "at the true rates" was not at the true rates).

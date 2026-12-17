@@ -29,7 +29,12 @@ pbd_sim_fast(
 \code{pars[2]} = la, speciation-completion rate;
 \code{pars[3]} = b_i, speciation-initiation rate of incipient species;
 \code{pars[4]} = mu_g, extinction rate of good species;
-\code{pars[5]} = mu_i, extinction rate of incipient species.}
+\code{pars[5]} = mu_i, extinction rate of incipient species.
+\code{pars[2] = Inf} gives the model without protractedness: an incipient
+species completes speciation at its initiation, so the process is the
+constant-rate birth-death process with speciation rate b_g and extinction
+rate mu_g (b_i and mu_i play no role), and every lineage is a species of
+its own.}
 
 \item{age}{Crown age.}
 

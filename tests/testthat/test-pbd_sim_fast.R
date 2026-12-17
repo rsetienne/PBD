@@ -145,3 +145,23 @@ test_that("the early rejection of pbd_sim_fast does not change the distribution 
   expect_gt(suppressWarnings(stats::ks.test(A[, "tips"], B[, "tips"])$p.value), 0.001)
   expect_gt(suppressWarnings(stats::ks.test(A[, "len"], B[, "len"])$p.value), 0.001)
 })
+
+test_that("pbd_sim_fast with an infinite completion rate is the birth-death model", {
+  set.seed(1)
+  s <- pbd_sim_fast(c(0.5, Inf, 0.5, 0.1, 0.1), age = 4, full_tree = TRUE, return_L = TRUE)
+  expect_equal(s$status, "ok")
+  expect_equal(s$n_incipient, 0)
+  expect_equal(s$n_species, s$n_good)
+  expect_true(all(s$L[-1, "completion"] == s$L[-1, "birth"]))
+  expect_equal(sum(s$full_tree$mapped.edge[, "i"]), 0)
+  # mean number of tips: two crown lineages conditioned on survival
+  set.seed(2)
+  n <- replicate(4000, pbd_sim_fast(c(0.5, Inf, 2, 0.1, 3), age = 3)$n_species)
+  r <- 0.4; ps <- r / (0.5 - 0.1 * exp(-r * 3)); m <- 2 * exp(r * 3) / ps
+  expect_lt(abs(mean(n) - m) / (sqrt(2 * (m^2 / 4 - m / 2)) / sqrt(4000)), 4)
+  # the early stop (max_species) leaves the distribution of the smaller trees unchanged
+  set.seed(3); a <- replicate(3000, { x <- pbd_sim_fast(c(1, Inf, 3, 0.3, 2), age = 3, max_species = 15); if (x$status == "ok") x$n_species else 99 })
+  set.seed(4); b <- replicate(3000, pbd_sim_fast(c(1, Inf, 3, 0.3, 2), age = 3)$n_species)
+  expect_lt(abs(mean(a <= 15) - mean(b <= 15)) / sqrt(2 * 0.25 / 3000), 4)
+  expect_error(pbd_sim_fast(c(1, 1, Inf, 0.1, 0.1), age = 2), "only la can be Inf")
+})

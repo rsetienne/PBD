@@ -83,6 +83,11 @@
 #'   \code{pars[3]} = b_i, speciation-initiation rate of incipient species;
 #'   \code{pars[4]} = mu_g, extinction rate of good species;
 #'   \code{pars[5]} = mu_i, extinction rate of incipient species.
+#'   \code{pars[2] = Inf} gives the model without protractedness: an incipient
+#'   species completes speciation at its initiation, so the process is the
+#'   constant-rate birth-death process with speciation rate b_g and extinction
+#'   rate mu_g (b_i and mu_i play no role), and every lineage is a species of
+#'   its own.
 #' @param age Crown age.
 #' @param sampling \code{"random"}, \code{"oldest"} or \code{"youngest"}.
 #' @param cond \code{"sampled"} or \code{"pbd_sim"} (see Details).
@@ -167,8 +172,8 @@ pbd_sim_fast <- function(pars,
   sampling <- match.arg(sampling)
   cond <- match.arg(cond)
   plot_style <- match.arg(plot_style)
-  if (length(pars) != 5 || any(!is.finite(pars)) || any(pars < 0)) {
-    stop("pars must be 5 finite rates >= 0: b_g, la, b_i, mu_g, mu_i")
+  if (length(pars) != 5 || any(is.na(pars)) || any(pars < 0) || any(!is.finite(pars[-2]))) {
+    stop("pars must be 5 rates >= 0: b_g, la, b_i, mu_g, mu_i (only la can be Inf)")
   }
   if (length(age) != 1 || !is.finite(age) || age <= 0) stop("age must be a positive number")
   for (a in c("max_lineages", "max_species", "species_stop", "max_full")) {

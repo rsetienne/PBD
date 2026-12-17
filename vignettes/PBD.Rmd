@@ -109,6 +109,8 @@ sim <- pbd_sim(pars = pars, age = 15)
 names(sim)
 ```
 
+With `lambda = Inf` an incipient species completes speciation at once, and both simulators give the model without protractedness: the birth-death model with speciation rate `b_g` and extinction rate `mu_g` (`b_i` and `mu_i` then play no role).
+
 The result holds several trees of the same simulation:
 
 | element | what it is |

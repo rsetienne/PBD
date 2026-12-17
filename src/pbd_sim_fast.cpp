@@ -12,6 +12,10 @@
 //   an incipient species initiates an incipient species at rate b_i (the daughter gets the label of
 //     the parent at that moment);
 //   good and incipient species go extinct at rates mu_g and mu_i.
+// la = Inf: no protractedness. An incipient species completes speciation at its initiation, so there
+//   are never incipient species: a good species gives rise to a new good species at rate b_g and goes
+//   extinct at rate mu_g (the constant-rate birth-death process; b_i and mu_i play no role). The second
+//   crown lineage is then a species of its own from the start.
 // Crown: as pbd_sim(), lineage 1 is a good species (label 1) and lineage 2 is an incipient daughter
 // of lineage 1 (label 1), both born at time 0. The two crown lineages (sides) evolve independently;
 // side 1 is simulated first. Only species 1 can have members on both sides.
@@ -132,6 +136,7 @@ public:
       max_lin_(max_lineages), max_spec_(max_species), spec_stop_(species_stop), time_limit_(time_limit),
       full_(full), max_full_(max_full) {
     t_start_ = std::clock();
+    la_inf_ = std::isinf(la);
   }
 
   // ---- one attempt at the whole crown, repeated as the conditioning requires -----------------------
@@ -304,6 +309,7 @@ private:
       nodes_[i] = Node{0.0, 0.0, next_id_++, 0, 0, 0, 1, 1, 1, 2, 0};
       nodes_[0].nrel++; nodes_[0].xorc ^= i;
       inc_[2].push_back(i); add_member(1, 2);
+      if (la_inf_) { complete(i, 0.0); inc_[2].pop_back(); good_[2].push_back(i); }   // a new species at once
     }
     std::vector<int> &good = good_[s], &inc = inc_[s];
     double t = 0.0, tflag = -1.0;
@@ -311,7 +317,7 @@ private:
     int flag = 0;
     while (true) {
       const double ng = (double)good.size(), ni = (double)inc.size();
-      const double r1 = bg_ * ng, r2 = mug_ * ng, r3 = la_ * ni, r4 = bi_ * ni, r5 = mui_ * ni;
+      const double r1 = bg_ * ng, r2 = mug_ * ng, r3 = (ni > 0.0) ? la_ * ni : 0.0, r4 = bi_ * ni, r5 = mui_ * ni;
       const double rtot = r1 + r2 + r3 + r4 + r5;
       if (rtot <= 0.0) break;
       t += exp_rand() / rtot;
@@ -414,6 +420,7 @@ private:
     nodes_[c] = Node{t, t, next_id_++, p, 0, 0, lab, 1, 1, (unsigned char)s, (unsigned char)parent_inc};
     nodes_[p].nrel++; nodes_[p].xorc ^= c;
     inc_[s].push_back(c); add_member(lab, s);
+    if (la_inf_) { complete(c, t); inc_[s].pop_back(); good_[s].push_back(c); }   // la = Inf: a new species at once
   }
 
   void complete(int p, double t) {
@@ -564,7 +571,8 @@ private:
     long nevents = 0;
     while (true) {
       const double nb = (double)bt.size();
-      const double r1 = l1x ? bg_ : 0.0, r2 = l1x ? mug_ : 0.0, r3 = bi_ * nb, r4 = (la_ + mui_) * nb;
+      // (la = Inf: the daughters of lineage 1 are new species at once, not members of species 1)
+      const double r1 = (l1x && !la_inf_) ? bg_ : 0.0, r2 = l1x ? mug_ : 0.0, r3 = bi_ * nb, r4 = (nb > 0.0) ? (la_ + mui_) * nb : 0.0;
       const double rtot = r1 + r2 + r3 + r4;
       if (rtot <= 0.0) break;
       t += exp_rand() / rtot;
@@ -600,6 +608,7 @@ private:
   static double kendall(double n0, double lam, double mu, double s) {
     if (n0 <= 0) return 0.0;
     if (s <= 0) return n0;
+    if (std::isinf(mu)) return 0.0;                    // (la = Inf) every lineage leaves at once
     const double r = lam - mu;
     double pa, pb;                                     // 1 - a, 1 - b
     if (std::fabs(r) * s < 1e-9) {
@@ -664,7 +673,7 @@ private:
   }
 
   double bg_, la_, bi_, mug_, mui_, age_, max_lin_, max_spec_, spec_stop_, time_limit_;
-  bool full_;
+  bool full_, la_inf_ = false;
   double max_full_;
   std::clock_t t_start_;
   NodePool nodes_;
@@ -696,7 +705,7 @@ List pbd_sim_fast_cpp(NumericVector pars, double age, int cond, int sampling,
                       NumericVector early_n0 = NumericVector::create(1e4, 1e3)) {
   RNGScope scope;
   if (pars.size() != 5) stop("pars must have 5 elements: b_g, la, b_i, mu_g, mu_i");
-  for (int i = 0; i < 5; ++i) if (!(pars[i] >= 0) || !std::isfinite(pars[i])) stop("the rates must be finite and >= 0");
+  for (int i = 0; i < 5; ++i) if (!(pars[i] >= 0) || (i != 1 && !std::isfinite(pars[i]))) stop("the rates must be >= 0, and finite except la");
   Simulator sim(pars[0], pars[1], pars[2], pars[3], pars[4], age, max_lineages, max_species, species_stop,
                 time_limit, full, max_full);
   sim.set_audit(audit); sim.set_early(early_reject, early_n0[0], early_n0[1]);
