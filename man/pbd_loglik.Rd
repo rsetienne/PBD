@@ -32,7 +32,10 @@ la_2 in Etienne & Rosindell 2012) = speciation completion rate \cr
 \code{pars1[4]} corresponds to mu_2 (= mu_i in ER2012) = extinction rate of
 incipient species \cr When rates depend on time this time dependence should
 be specified in pars1f and pars1 then becomes the parameters used in pars1f
-\cr \cr}
+\cr \cr
+A speciation-completion rate of \code{Inf} gives the model without
+protractedness: the birth-death model with speciation rate b and extinction
+rate mu_1 (mu_2 then plays no role). \cr \cr}
 
 \item{pars1f}{Vector of functions how the rates depend on time, default
 functions are constant functions of the parameters in pars1: \cr \cr

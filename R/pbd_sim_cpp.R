@@ -4,16 +4,25 @@ pbd_loglik_rhs_cpp = function(t,x,pars)
    mu_g = pars[[2]](t,as.numeric(pars[5:(length(pars)-1)]))
    la2 = pars[[3]](t,as.numeric(pars[5:(length(pars)-1)]))
    mu_i = pars[[4]](t,as.numeric(pars[5:(length(pars)-1)]))
-   nu2 = la2 + mu_i
    H = x[1]
    p_i = x[2]
    q_i = x[3]
    q_g = x[4]
+   dt = (x[1] >= pars[length(pars)])
+   if(is.infinite(la2))
+   {
+      # no protractedness (la2 = Inf): an incipient species is good at once, so p_i, q_i and q_g are all the probability
+      # that a lineage has no descendants at the present in the birth-death model with rates b and mu_g (the limit of
+      # the equations below; the initial value of p_i is then 0, see pbd_ode_init())
+      dH = -H * b * (1 - p_i)
+      dx = c(dH,pbd_bd_q_rhs(p_i,b,mu_g),pbd_bd_q_rhs(q_i,b,mu_g),pbd_bd_q_rhs(q_g,b,mu_g),dt)
+      return(list(dx))
+   }
+   nu2 = la2 + mu_i
    dH = -H * b * (1 - p_i)
    dp_i = -(nu2 + b) * p_i + la2 * q_g + mu_i + b*p_i^2
    dq_i = -(nu2 + b) * q_i + la2 * q_g + mu_i + b*q_i^2
    dq_g = -(mu_g + b) * q_g + mu_g + b*q_i*q_g
-   dt = (x[1] >= pars[length(pars)])
    dx = c(dH,dp_i,dq_i,dq_g,dt)
    return(list(dx))
 }
@@ -37,6 +46,9 @@ pbd_loglik_rhs_cpp = function(t,x,pars)
 #' incipient species \cr When rates depend on time this time dependence should
 #' be specified in pars1f and pars1 then becomes the parameters used in pars1f
 #' \cr \cr
+#' A speciation-completion rate of \code{Inf} gives the model without
+#' protractedness: the birth-death model with speciation rate b and extinction
+#' rate mu_1 (mu_2 then plays no role). \cr \cr
 #' @param parsf Vector of functions how the rates depend on time, default
 #' functions are constant functions of the parameters in pars1: \cr \cr
 #' \code{parsf[1]} corresponds to time-dependence of b (= la_1 in Etienne &
@@ -73,7 +85,7 @@ pbd_sim_cpp = function(pars,
   pars1 = c(parsf,pars)
   abstol = 1e-16
   reltol = 1e-10
-  probs = c(1,1,0,0,0)
+  probs = pbd_ode_init(c(1,1,0,0,0),pars1)
   y = deSolve::ode(probs,c(0,age),pbd_loglik_rhs_cpp,c(pars1,0),rtol = reltol,atol = abstol,method = methode)
   pT = 1 - y[2,2]
   if(is.null(ntips)) {
@@ -86,7 +98,7 @@ pbd_sim_cpp = function(pars,
   i = 1
   while(i <= nd)
   {
-     probs = c(1,1,0,0,0)
+     probs = pbd_ode_init(c(1,1,0,0,0),pars1)
      y = deSolve::ode(probs,c(0,age),pbd_loglik_rhs_cpp,c(pars1,1 - stats::runif(1)*pT),rtol = reltol,atol = abstol,method = methode)
      brts[i + 1] = y[2,6]
      i = i + 1

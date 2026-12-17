@@ -110,6 +110,10 @@ est <- rbind(ML = r, true = data.frame(b = b_g, mu_1 = mu_g, lambda_1 = lambda, 
 est$durspec_mean <- apply(est, 1, function(x) pbd_durspec_mean(c(x[["b"]], x[["lambda_1"]], x[["mu_2"]])))
 knitr::kable(est, digits = 4)
 
+## ----ml-bd, results = "hide"--------------------------------------------------
+r_bd <- pbd_ML(brts = brts, initparsopt = c(0.2, 0.05), idparsopt = 1:2, idparsfix = 3, parsfix = Inf,
+               exteq = TRUE, soc = 2, cond = 1, btorph = 1, verbose = FALSE)
+
 ## ----bootstrap, results = "hide"----------------------------------------------
 bs <- pbd_bootstrap(brts = brts, initparsopt = c(0.2, 0.05, 0.3), exteq = TRUE, soc = 2, cond = 1, btorph = 1,
                     plotltt = FALSE, endmc = 10, seed = 43)
@@ -265,7 +269,7 @@ tab <- data.frame(rate = c(rates, "durspec"), truth = fmt(truth1[c(rates, "dursp
                   `posterior of the likelihood` = sapply(c(rates, "durspec"), function(p) row_txt(q3(lpd[, p]))),
                   `network (equal_b)` = sapply(c(rates, "durspec_mean"), function(p) row_txt(nn_int(fit_eq, p)[c(2, 1, 3)])), check.names = FALSE)
 tab$rate[5] <- "durspec_mean"
-knitr::kable(tab, row.names = FALSE, align = "lrrrrr", caption = "Tree 1: true values, maximum likelihood estimates with likelihood-ratio 95% confidence intervals (\"<\" and \">\": the profile stays within 1.92 of the maximum down to the smallest or up to the largest value of the grid at which a fit was found), and posterior medians with 95% credible intervals of the posterior of the likelihood (Section 11.3) and of the network. Rates per unit of time; durspec_mean in units of time.")
+knitr::kable(tab, row.names = FALSE, align = "lrrrrr", caption = "Tree 1: true values, maximum likelihood estimates with likelihood-ratio 95% confidence intervals (\"<\" and \">\": the profile stays within 1.92 of the maximum down to the smallest or up to the largest value of the grid at which a fit was found), and posterior medians with 95% credible intervals of the posterior of the likelihood (Section 6.3) and of the network. Rates per unit of time; durspec_mean in units of time.")
 
 ## ----mcmc-code, eval = FALSE--------------------------------------------------
 #  prior <- fit_eq$prior                          # independent lognormal priors of the rates per crown age

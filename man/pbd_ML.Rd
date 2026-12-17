@@ -53,7 +53,9 @@ rate of incipient species) \cr}
 e.g. c(2,4) if mu_1 and mu_2 should not be optimized, but only b and la_1.
 In that case idparsopt must be c(1,3).}
 
-\item{parsfix}{The values of the parameters that should not be optimized}
+\item{parsfix}{The values of the parameters that should not be optimized.
+\code{idparsfix = 3, parsfix = Inf} (an infinite speciation-completion rate)
+fits the model without protractedness, the birth-death model.}
 
 \item{exteq}{Sets whether incipient species have the same (1) or different
 (0) extinction rate as good species. If exteq = 0, then idparsfix and

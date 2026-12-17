@@ -16,7 +16,9 @@
 #' @param idparsfix The ids of the parameters that should not be optimized,
 #' e.g. c(2,4) if mu_1 and mu_2 should not be optimized, but only b and la_1.
 #' In that case idparsopt must be c(1,3).
-#' @param parsfix The values of the parameters that should not be optimized
+#' @param parsfix The values of the parameters that should not be optimized.
+#' \code{idparsfix = 3, parsfix = Inf} (an infinite speciation-completion rate)
+#' fits the model without protractedness, the birth-death model.
 #' @param exteq Sets whether incipient species have the same (1) or different
 #' (0) extinction rate as good species. If exteq = 0, then idparsfix and
 #' idparsopt should together have all parameters 1:4

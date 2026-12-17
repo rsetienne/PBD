@@ -29,6 +29,9 @@ logcondfun = function(nn,socsoc,yy)
 #' incipient species \cr When rates depend on time this time dependence should
 #' be specified in pars1f and pars1 then becomes the parameters used in pars1f
 #' \cr \cr
+#' A speciation-completion rate of \code{Inf} gives the model without
+#' protractedness: the birth-death model with speciation rate b and extinction
+#' rate mu_1 (mu_2 then plays no role). \cr \cr
 #' @param pars1f Vector of functions how the rates depend on time, default
 #' functions are constant functions of the parameters in pars1: \cr \cr
 #' \code{pars1f[1]} corresponds to time-dependence of b (= la_1 in Etienne &
@@ -109,7 +112,7 @@ pbd_loglik = function(
   S = length(brts) + (soc - 1)
   m = missnumspec
 
-  probs = c(1,1,0,0)
+  probs = pbd_ode_init(c(1,1,0,0),pars1)   # (with la_1 = Inf: the birth-death model)
   y = deSolve::ode(probs,c(0,brts),pbd_loglik_rhs,c(pars1),rtol = reltol,atol = abstol,method = methode)
   if(dim(y)[1] < length(brts) + 1) { return(-Inf) }
 

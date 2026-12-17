@@ -80,7 +80,7 @@ The waiting time from initiation to completion is the duration of speciation; it
 | plot a tree with its good and incipient parts | `plot()`, `pbd_plot_tree()` | 3 |
 | the likelihood, maximum likelihood, parametric bootstrap (equal initiation rates) | `pbd_loglik()`, `pbd_ML()`, `pbd_bootstrap()` | 4 |
 | the duration of speciation: mean, median, density, ... | `pbd_durspec_mean()`, `pbd_durspec_quantile()`, ... | 4 |
-| estimate the rates with a neural network, with their uncertainty (also for different initiation rates) | `PBD_NN()`, `pbd_nn_download_model()`, `pbd_nn_features()` | 5 to 15 |
+| estimate the rates with a neural network, with their uncertainty (also for different initiation rates) | `PBD_NN()`, `pbd_nn_download_model()`, `pbd_nn_features()` | 5 to 7 |
 
 **The order of the rates differs between the functions.** Mind it when you pass rates from one function to another:
 
@@ -209,6 +209,15 @@ knitr::kable(est, digits = 4)
 
 `pbd_loglik()` gives the log-likelihood of any rates; its argument `pars2` holds the settings `cond`, `btorph` and `soc` of `pbd_ML()`, whether to print (0: no) and the method of the integration. The tree has only `r ape::Ntip(sim$recontree)` species, and the estimates are far from the true values: the extinction rate is estimated at `r fmt(r$mu_1, 2)` (true value `r mu_g`) and the completion rate at `r fmt(r$lambda_1, 2)` (true value `r lambda`), so that the mean duration of speciation is `r fmt(est["ML", "durspec_mean"], 2)` instead of `r fmt(est["true", "durspec_mean"], 2)`. The log-likelihood at the true rates is `r fmt(r$loglik - loglik_true, 2)` lower than at the estimates.
 
+**Without protractedness.** A completion rate of `Inf` gives the birth-death model, in which speciation is instantaneous (`pbd_sim()`, `pbd_sim_fast()`, `pbd_loglik()` and `pbd_ML()` all accept it). `pbd_ML()` fits it when `lambda_1` is fixed at `Inf`:
+
+```{r ml-bd, results = "hide"}
+r_bd <- pbd_ML(brts = brts, initparsopt = c(0.2, 0.05), idparsopt = 1:2, idparsfix = 3, parsfix = Inf,
+               exteq = TRUE, soc = 2, cond = 1, btorph = 1, verbose = FALSE)
+```
+
+It estimates `b` = `r fmt(r_bd$b, 2)` and `mu_1` = `r fmt(r_bd$mu_1, 2)`, with a log-likelihood `r round(r$loglik - r_bd$loglik, 1)` below that of the protracted model, which has one rate more.
+
 **How uncertain are the estimates?** Maximum likelihood gives no uncertainty by itself. `pbd_bootstrap()` does a parametric bootstrap: it finds the maximum likelihood estimates, simulates `endmc` trees with these rates and the same crown age, and estimates the rates from every simulated tree:
 
 ```{r bootstrap, results = "hide"}
@@ -224,7 +233,7 @@ rownames(tab) <- c("ML", paste0("bootstrap ", seq_len(nrow(bs[[3]]))))
 knitr::kable(tab[, c("ntips", "b", "mu_1", "lambda_1", "loglik", "conv", "exp_durspec", "median_durspec")], digits = 4)
 ```
 
-The estimates of the separate rates on the simulated trees vary a lot (`b` from `r fmt(min(bs[[3]]$b), 2)` to `r fmt(max(bs[[3]]$b), 2)`, `lambda_1` from `r fmt(min(bs[[3]]$lambda_1), 2)` to `r fmt(max(bs[[3]]$lambda_1), 2)`), those of the mean duration of speciation much less (`r fmt(min(bs[[3]]$exp_durspec), 2)` to `r fmt(max(bs[[3]]$exp_durspec), 2)`): trees of this size say little about the separate rates, more about the duration of speciation. Ten simulations show this; for intervals use `endmc = 100` or more (for example the 2.5% and 97.5% quantiles of the bootstrap estimates). Section 11 shows the same problem with a profile likelihood: the likelihood often has a ridge of rates that fit the tree equally well.
+The estimates of the separate rates on the simulated trees vary a lot (`b` from `r fmt(min(bs[[3]]$b), 2)` to `r fmt(max(bs[[3]]$b), 2)`, `lambda_1` from `r fmt(min(bs[[3]]$lambda_1), 2)` to `r fmt(max(bs[[3]]$lambda_1), 2)`), those of the mean duration of speciation much less (`r fmt(min(bs[[3]]$exp_durspec), 2)` to `r fmt(max(bs[[3]]$exp_durspec), 2)`): trees of this size say little about the separate rates, more about the duration of speciation. Ten simulations show this; for intervals use `endmc = 100` or more (for example the 2.5% and 97.5% quantiles of the bootstrap estimates). Section 6.2 shows the same problem with a profile likelihood: the likelihood often has a ridge of rates that fit the tree equally well.
 
 ## 5. Estimating the rates with a neural network
 
@@ -237,7 +246,9 @@ Maximum likelihood needs equal initiation rates, and it gives one value per rate
 | estimate the rates from one tree, with their uncertainty | `PBD_NN()` |
 | look at the result | `print()`, `summary()`, `plot()` of the result of `PBD_NN()` |
 
-Sections 6 to 10 show how to use the networks. Sections 11 to 13 compare them with maximum likelihood where the likelihood exists: on one tree (Section 11), on 100 trees with the same rates (Section 12) and on 2,000 trees with rates drawn from the prior (Section 13). Section 14 turns to the model with different initiation rates and Section 15 to your own data.
+This section shows how to use the networks. Section 6 compares them with maximum likelihood where the likelihood exists: on one tree (Sections 6.1 to 6.4), on 100 trees with the same rates (Section 6.5) and on 2,000 trees with rates drawn from the prior (Section 6.6). Section 7 turns to the model with different initiation rates.
+
+### 5.1 Two models
 
 There are two models:
 
@@ -248,7 +259,7 @@ There are two models:
 
 A trained network exists for each. The rates are estimated per crown age and returned per unit of your own time. Besides the rates, `PBD_NN()` reports the mean duration of speciation (`durspec_mean`, the mean time from initiation to completion, as `pbd_durspec_mean()`), and for the full model the ratio `b_i / b_g` and the posterior probability that `b_i > b_g`.
 
-## 6. Getting started
+### 5.2 Getting started
 
 `PBD_NN()` needs the package treestats for the summary statistics (`install.packages("treestats")`) and a trained network. The trained networks are about 5 MB each and are not part of the package. You download one once, to a folder that you choose:
 
@@ -268,7 +279,7 @@ m_eq <- readRDS(file.path(getOption("PBD.model_dir"), "PBD_NN_equal_b_v2.rds"))
 fit <- PBD_NN(tree, type = "equal_b", model = m_eq)
 ```
 
-## 7. A tree to work with
+### 5.3 A tree to work with
 
 We simulate with `pbd_sim_fast()` (Section 2.2) a clade of crown age 10 (say, million years) in which good and incipient species initiate at the same rate, so that maximum likelihood applies as well:
 
@@ -293,7 +304,7 @@ The tree has `r length(tree1$tip.label)` species. At the present the clade has `
 plot(tree1, show.tip.label = FALSE); ape::axisPhylo()
 ```
 
-## 8. Estimating the rates with `PBD_NN()`
+### 5.4 Estimating the rates with `PBD_NN()`
 
 **How it works.** The tree is scaled to a crown age of 1 and summarized by 69 numbers, all statistics of the package treestats (Janzen & Etienne 2024) except the crown age and the tree height (`pbd_nn_features()`). A neural network that was trained on 20 million simulated trees per model turns these numbers into a *posterior distribution* of the rates: a set of draws that shows which values are plausible given this tree. The posterior is relative to the prior of the training, which is broad: lognormal, with a central 95% interval of 0.1 to 100 for the speciation-initiation rates, 0.001 to 100 for the completion rate and 0.01 to 10 for the extinction rates, all per crown age (`PBD_NN()` returns the prior in the element `prior`). The networks work for trees with 10 to 1,000 tips that include all extant species.
 
@@ -321,12 +332,12 @@ The arguments of `PBD_NN()`:
 |:---------|:--------|:--------|
 | `phy` | the tree: class `phylo` or a Newick string | |
 | `type` | `"full"` or `"equal_b"` | `"full"` |
-| `crown_age` | the crown age in your unit of time (Section 10) | the crown age of the tree |
-| `model` | the trained model: a file name or a model object | the downloaded model (Section 6) |
+| `crown_age` | the crown age in your unit of time (Section 5.6) | the crown age of the tree |
+| `model` | the trained model: a file name or a model object | the downloaded model (Section 5.2) |
 | `n_draws` | the number of posterior draws | 10000 |
 | `level` | the credible level of the intervals in the summary | 0.95 |
 | `seed` | a seed of the random number generator, for draws that can be repeated | none |
-| `check` | check that the tree is within what the training covers (Section 9) | `TRUE` |
+| `check` | check that the tree is within what the training covers (Section 5.5) | `TRUE` |
 
 We asked for 2000 draws to keep this document small. `plot(fit_eq)` shows, for every rate, the posterior (histogram) against the prior (dashed line), on a logarithmic scale and per crown age. Where the histogram is much narrower than the prior, the tree is informative about that rate:
 
@@ -334,9 +345,9 @@ We asked for 2000 draws to keep this document small. `plot(fit_eq)` shows, for e
 plot(fit_eq)
 ```
 
-The tree says much about the speciation-initiation rate and the completion rate, and little about the extinction rates: their posteriors are almost as wide as the prior. This is not a problem of this tree; Section 13 shows that it is so for most trees, and Section 11 shows that the likelihood has the same problem.
+The tree says much about the speciation-initiation rate and the completion rate, and little about the extinction rates: their posteriors are almost as wide as the prior. This is not a problem of this tree; Section 6.6 shows that it is so for most trees, and Section 6.2 shows that the likelihood has the same problem.
 
-## 9. Working with the result
+### 5.5 Working with the result
 
 **The summary.** `summary(fit_eq)` returns the table that `print()` shows, as a data frame, with one more column: `median_per_crown_age`, the medians with the crown age as the unit of time (for `durspec_mean` this is the duration as a fraction of the crown age).
 
@@ -372,7 +383,7 @@ round(cor(log(fit_eq$draws)), 2)
 cr <- cor(log(fit_eq$draws))
 ```
 
-The initiation rate and the completion rate are strongly negatively correlated (`r fmt(cr["b", "lambda"], 2)`): the tree tells more about their combination than about each of them. A faster initiation goes with a slower completion, and, at high initiation rates, with a higher extinction rate of incipient species (the bend in the panel of `b` and `mu_i`). Section 11 shows that the likelihood has the same structure, in a more extreme form.
+The initiation rate and the completion rate are strongly negatively correlated (`r fmt(cr["b", "lambda"], 2)`): the tree tells more about their combination than about each of them. A faster initiation goes with a slower completion, and, at high initiation rates, with a higher extinction rate of incipient species (the bend in the panel of `b` and `mu_i`). Section 6.2 shows that the likelihood has the same structure, in a more extreme form.
 
 **How much did the tree tell?** Compare the spread of the posterior with that of the prior, both on the log scale:
 
@@ -392,7 +403,7 @@ stops with the message "`r stored$message_small_tree`".
 
 It warns (the warnings are also in `fit_eq$warnings`) when a summary statistic of the tree is outside the range of the training trees, when the combination of statistics is unusual for the training trees, when more than 1% of the posterior draws fall outside the region that the prior can reach (the share is in `fit_eq$share_outside`), when more than 5% of the posterior draws lie in the one corner of the prior where training trees are missing (initiation rate above 15 and completion rate below 0.003 per crown age: there the number of incipient lineages explodes, and simulations that reached 30 million lineages were given up; the share is in `fit_eq$share_incomplete`), or when your version of treestats differs from that of the training. Take such a warning seriously: the network has not learnt what to do with such a tree. `check = FALSE` switches all these checks off (and allows trees outside the range of 10 to 1,000 tips); the result is then at your own risk. For this tree there were no warnings: `fit_eq$warnings` is `r if (length(fit_eq$warnings) == 0) "empty" else paste(fit_eq$warnings, collapse = "; ")`.
 
-## 10. Units of time, crown age and several trees
+### 5.6 Units of time, crown age and several trees
 
 **Units of time.** The network sees the tree only after scaling it to a crown age of 1, so the unit of time of the branch lengths does not matter: the posterior draws per crown age are the same, and only the division by the crown age changes. With the branch lengths in thousands of years instead of millions:
 
@@ -424,11 +435,20 @@ pooled <- do.call(rbind, lapply(fits, function(f) f$draws / f$crown_age))
 apply(pooled, 2, quantile, c(0.025, 0.5, 0.975))
 ```
 
-## 11. Comparison with maximum likelihood on one tree
+### 5.7 Using your own data
 
-With equal initiation rates the likelihood is available, so the same tree can be analysed with maximum likelihood, with profile likelihoods and with a posterior computed from the likelihood itself.
+* **The tree** must be ultrametric, binary and rooted, with all extant species of the clade and 10 to 1,000 tips. `PBD_NN()` accepts an `ape` tree (class `phylo`) or a Newick string, for example `PBD_NN(ape::read.tree("my_tree.tre"), type = "full")`. Small deviations from ultrametricity (rounding in a Newick file) are removed; a root edge is ignored. A tree with polytomies can be made binary with `ape::multi2di()`, but the zero-length branches that this creates are information that the tree does not have; use it with care.
+* **Time.** The rates are returned per unit of time of the branch lengths; see Section 5.6 for `crown_age`.
+* **Sampling.** The networks were trained on trees in which every species is represented by one random extant member, and all species are present. Missing species are not supported.
+* **Warnings.** Take the warnings of `PBD_NN()` seriously (Section 5.5). The networks were trained with treestats `r stored$info$treestats_version`.
+* **Which model.** Use the full model when you do not want to assume anything about the two initiation rates, and look at the posterior probability that `b_i > b_g`. If the tree gives no evidence for a difference, the equal_b model gives narrower intervals, and its results can be compared with maximum likelihood (`pbd_ML()`), as in Section 6. Report the mean duration of speciation and the initiation and completion rates with their intervals; do not interpret the extinction rates without looking at how much narrower their posterior is than the prior (Section 5.5).
+* **Several trees** (for example a posterior sample of a dating analysis): see Section 5.6.
 
-### 11.1 The maximum likelihood estimate
+## 6. The networks compared with maximum likelihood
+
+With equal initiation rates the likelihood is available. Sections 6.1 to 6.4 analyse tree 1 (Section 5.3) with maximum likelihood, with profile likelihoods and with a posterior computed from the likelihood itself; Sections 6.5 and 6.6 compare the two methods on many trees.
+
+### 6.1 The maximum likelihood estimate
 
 We estimate all four rates of the likelihood (`b`, `mu_1` = `mu_g`, `lambda_1` = `lambda`, `mu_2` = `mu_i`), conditioning on the survival of the crown:
 
@@ -445,7 +465,7 @@ ml1
 
 (This took `r fmt(stored$ml1$seconds, 2)` seconds; the result is stored with this document.) Maximum likelihood gives one value per rate and no measure of uncertainty. Here it puts the extinction rate of good species at almost zero (`r fmt(ml1$mu_1)`) and that of incipient species at `r fmt(ml1$mu_2)`, while both true values are 0.05.
 
-### 11.2 Profile likelihoods: the estimate is one point on a ridge
+### 6.2 Profile likelihoods: the estimate is one point on a ridge
 
 A profile likelihood shows how well the data determine one rate: the rate is fixed at a series of values, the other rates are optimized for each value, and the maximized log-likelihood is plotted against the fixed value. The values whose log-likelihood is within 1.92 (half the 95% quantile of a chi-square distribution with one degree of freedom) of the maximum form the likelihood-ratio 95% confidence interval. For `b`:
 
@@ -513,10 +533,10 @@ tab <- data.frame(rate = c(rates, "durspec"), truth = fmt(truth1[c(rates, "dursp
                   `posterior of the likelihood` = sapply(c(rates, "durspec"), function(p) row_txt(q3(lpd[, p]))),
                   `network (equal_b)` = sapply(c(rates, "durspec_mean"), function(p) row_txt(nn_int(fit_eq, p)[c(2, 1, 3)])), check.names = FALSE)
 tab$rate[5] <- "durspec_mean"
-knitr::kable(tab, row.names = FALSE, align = "lrrrrr", caption = "Tree 1: true values, maximum likelihood estimates with likelihood-ratio 95% confidence intervals (\"<\" and \">\": the profile stays within 1.92 of the maximum down to the smallest or up to the largest value of the grid at which a fit was found), and posterior medians with 95% credible intervals of the posterior of the likelihood (Section 11.3) and of the network. Rates per unit of time; durspec_mean in units of time.")
+knitr::kable(tab, row.names = FALSE, align = "lrrrrr", caption = "Tree 1: true values, maximum likelihood estimates with likelihood-ratio 95% confidence intervals (\"<\" and \">\": the profile stays within 1.92 of the maximum down to the smallest or up to the largest value of the grid at which a fit was found), and posterior medians with 95% credible intervals of the posterior of the likelihood (Section 6.3) and of the network. Rates per unit of time; durspec_mean in units of time.")
 ```
 
-### 11.3 The posterior of the likelihood
+### 6.3 The posterior of the likelihood
 
 The network estimates a posterior: the prior of the training updated by the information in the tree. With equal initiation rates this posterior can also be computed from the likelihood, with the same prior and Markov chain Monte Carlo. If the network has learnt its task, the two posteriors agree. A simple random-walk Metropolis sampler on the log rates is enough; the posterior draws of the network give a good proposal distribution:
 
@@ -575,7 +595,7 @@ dmed <- sapply(rates, function(p) abs(log10(stats::median(draws[, p]) / stats::m
 
 The two posteriors agree closely: the posterior medians of the four rates differ by at most a factor `r fmt(10^max(dmed), 3)`, and the 95% intervals in the table above nearly coincide. The ridge of the likelihood is there in both, but the prior bounds it: very high initiation and extinction rates of incipient species have a low prior probability. The network has thus learnt the posterior that the likelihood gives with this prior, without computing the likelihood, and it needs `r fmt(stored$nn1_seconds, 2)` seconds (including reading the model file) where the chains needed `r round(lp$seconds / 60)` minutes. Maximum likelihood takes one point of the ridge (the triangles); the posteriors average over the whole ridge, weighted by the prior. For the extinction rates, which the tree hardly informs, the maximum likelihood estimate is just one value in a wide distribution: the estimate of `mu_g` is at the `r round(100 * mean(lpd[, "mu_g"] < ml1$mu_1))`th percentile of the posterior of the likelihood, that of `mu_i` at the `r round(100 * mean(lpd[, "mu_i"] < ml1$mu_2))`th.
 
-### 11.4 The network's estimates as starting values
+### 6.4 The network's estimates as starting values
 
 The posterior medians of the network are good starting values for `pbd_ML()`. On this tree:
 
@@ -592,7 +612,7 @@ ml1_nn
 
 The log-likelihood is the same as before (`r fmt(ml1_nn$loglik, 7)` against `r fmt(ml1$loglik, 7)`), but the estimates are not: `mu_g` = `r fmt(ml1_nn$mu_1)` and `mu_i` = `r fmt(ml1_nn$mu_2)` instead of `r fmt(ml1$mu_1)` and `r fmt(ml1$mu_2)`. This is the ridge again: different starting values end at different points of it. The mean duration of speciation (`r fmt(stored$ml1_nnstart$durspec)` against `r fmt(stored$ml1$durspec)`) is the same in both. The log-likelihood at the posterior medians of the network themselves is `r fmt(stored$ml1$loglik_nn_median, 6)`, `r fmt(ml1$loglik - stored$ml1$loglik_nn_median, 2)` below the maximum; at the true rates it is `r fmt(stored$ml1$loglik_truth, 6)`.
 
-## 12. Comparison on 100 trees with the same rates
+### 6.5 100 trees with the same rates
 
 ```{r reps-data, include = FALSE}
 rp <- stored$reps1
@@ -607,7 +627,7 @@ ml_conv <- mean(rp$ml_status == "converged"); ml_iter <- mean(rp$ml_status == "i
 lpr <- stored$reps1_likpost
 ```
 
-One tree is one tree. To see how the two methods behave in general, `r n_rp` trees were simulated with the rates of tree 1 (crown age 10; seeds 1001, 1002, ...; `r if (stored$reps_skipped == 0) "no tree had fewer than 10 or more than 1,000 tips" else if (stored$reps_skipped == 1) "one tree with fewer than 10 or more than 1,000 tips was skipped" else paste(stored$reps_skipped, "trees with fewer than 10 or more than 1,000 tips were skipped")`). They have `r min(rp$tips)` to `r max(rp$tips)` tips (median `r stats::median(rp$tips)`). On every tree both networks were run (2000 draws), and `pbd_ML()` as in Section 11.1, from two starting values: those of Section 11.1 and the posterior medians of the network; the better fit was kept.
+One tree is one tree. To see how the two methods behave in general, `r n_rp` trees were simulated with the rates of tree 1 (crown age 10; seeds 1001, 1002, ...; `r if (stored$reps_skipped == 0) "no tree had fewer than 10 or more than 1,000 tips" else if (stored$reps_skipped == 1) "one tree with fewer than 10 or more than 1,000 tips was skipped" else paste(stored$reps_skipped, "trees with fewer than 10 or more than 1,000 tips were skipped")`). They have `r min(rp$tips)` to `r max(rp$tips)` tips (median `r stats::median(rp$tips)`). On every tree both networks were run (2000 draws), and `pbd_ML()` as in Section 6.1, from two starting values: those of Section 6.1 and the posterior medians of the network; the better fit was kept.
 
 ```{r reps-plot, echo = FALSE, fig.height = 5.4, fig.cap = "100 trees with the rates of tree 1: maximum likelihood estimates (orange) and posterior medians of the equal_b network (blue), log10 per unit of time. Dashed line: the true value. Estimates below 1e-4 are drawn at 1e-4."}
 op <- par(mfrow = c(2, 3), mar = c(3, 4.2, 2, 0.6), mgp = c(2.4, 0.7, 0))
@@ -637,7 +657,7 @@ knitr::kable(data.frame(rate = c(rates, "durspec_mean"),
 * **The full network** on the same trees: the posterior probability that `b_i > b_g` was above 0.95 on `r sum(rp$full_prob_bi_gt_bg > 0.95)` and below 0.05 on `r sum(rp$full_prob_bi_gt_bg < 0.05)` of the `r n_rp` trees, so it `r if (sum(rp$full_prob_bi_gt_bg > 0.95 | rp$full_prob_bi_gt_bg < 0.05) == 0) "never" else "hardly ever"` claimed a difference that is not there; its 95% intervals of `b_g` and `b_i` contained 0.5 on `r pct(mean(rp$full_b_g_lower <= 0.5 & 0.5 <= rp$full_b_g_upper))` and `r pct(mean(rp$full_b_i_lower <= 0.5 & 0.5 <= rp$full_b_i_upper))` of the trees.
 * **Time**: the network took a median of `r fmt(stats::median(rp$nn_seconds), 1)` seconds per tree, maximum likelihood (two starts) `r fmt(stats::median(rp$ml_seconds), 2)` seconds.
 
-**The posterior of the likelihood on 20 of these trees.** For the first `r nrow(lpr)` trees the posterior of the likelihood was computed as in Section 11.3 (4 chains of 10,000 iterations, 2,000 burn-in; largest potential scale reduction factor `r fmt(max(lpr$max_rhat), 3)`). The figure compares its medians and 95% intervals with those of the network:
+**The posterior of the likelihood on 20 of these trees.** For the first `r nrow(lpr)` trees the posterior of the likelihood was computed as in Section 6.3 (4 chains of 10,000 iterations, 2,000 burn-in; largest potential scale reduction factor `r fmt(max(lpr$max_rhat), 3)`). The figure compares its medians and 95% intervals with those of the network:
 
 ```{r lik20-plot, echo = FALSE, fig.height = 5.4, fig.cap = "20 trees with the rates of tree 1: posterior median (circles) and the limits of the 95% interval (triangles: lower, upside down: upper) of the network against those of the posterior of the likelihood, log10 per unit of time. Line: equality."}
 sel <- match(lpr$seed, rp$seed)
@@ -663,7 +683,7 @@ d20 <- sapply(c(rates, "durspec_mean"), function(p) stats::median(abs(log10(rp[[
 
 The medians of the network and of the posterior of the likelihood differ by a median factor of `r fmt(10^d20[["b"]], 3)` for `b`, `r fmt(10^d20[["lambda"]], 3)` for `lambda` and `r fmt(10^d20[["durspec_mean"]], 3)` for the mean duration of speciation, small compared with the width of the posteriors. On these trees the network is a fast substitute for the full Bayesian analysis with the likelihood.
 
-## 13. Comparison on trees with rates drawn from the prior
+### 6.6 Trees with rates drawn from the prior
 
 The two networks were checked on 20,000 simulated trees per model that were not used in the training, with rates drawn from the prior (10 to 1,000 tips). For every tree the true rates are known. The table shows, on the log10 scale of the rates per crown age, the mean absolute error of the posterior median, the width of the 90% interval relative to the prior, and how often the 50%, 90% and 95% intervals contain the true value:
 
@@ -736,7 +756,7 @@ Maximum likelihood converged on `r pct(mc)` of these trees and stopped at its it
 
 The complete report of the training and of these checks is in the folder `models/training/results_v2` of the repository on GitHub, with the estimates of every tree (`ml_vs_nn_equal_b.csv`, `full_network_on_equal_b_trees.csv`).
 
-## 14. Different speciation-initiation rates
+## 7. The full model: different speciation-initiation rates
 
 Now incipient species initiate new incipient species three times as fast as good species. Maximum likelihood cannot represent this; the full network can.
 
@@ -759,20 +779,11 @@ fit2 <- PBD_NN(tree2, type = "full", seed = 1, n_draws = 2000)
 fit2
 ```
 
-The tree has `r length(tree2$tip.label)` species. The posterior median of `b_i` is `r fmt(med(fit2, "b_i"))` (true value 0.9) and that of `b_g` is `r fmt(med(fit2, "b_g"))` (true value 0.3); the posterior probability that `b_i > b_g` is `r fmt(fit2$prob_bi_gt_bg, 2)`. The interval of `b_g` is wide: a tree tells more about the initiation rate of incipient species than about that of good species (Section 13). Maximum likelihood with equal initiation rates, on the same tree, stopped at its iteration limit with `b` = `r fmt(stored$ml2$fit$b)` and `mu_2` = `r fmt(stored$ml2$fit$mu_2)`: a point far out on the ridge of Section 11.2, with a very high turnover of incipient species.
+The tree has `r length(tree2$tip.label)` species. The posterior median of `b_i` is `r fmt(med(fit2, "b_i"))` (true value 0.9) and that of `b_g` is `r fmt(med(fit2, "b_g"))` (true value 0.3); the posterior probability that `b_i > b_g` is `r fmt(fit2$prob_bi_gt_bg, 2)`. The interval of `b_g` is wide: a tree tells more about the initiation rate of incipient species than about that of good species (Section 6.6). Maximum likelihood with equal initiation rates, on the same tree, stopped at its iteration limit with `b` = `r fmt(stored$ml2$fit$b)` and `mu_2` = `r fmt(stored$ml2$fit$mu_2)`: a point far out on the ridge of Section 6.2, with a very high turnover of incipient species.
 
-For tree 1, with equal rates, the full network gave a posterior probability that `b_i > b_g` of `r fmt(fit_full$prob_bi_gt_bg, 2)` (no evidence for a difference); on the 100 trees of Section 12 it `r if (sum(stored$reps1$full_prob_bi_gt_bg > 0.95 | stored$reps1$full_prob_bi_gt_bg < 0.05) == 0) "never" else "hardly ever"` claimed a difference. The full model makes no assumption about the two initiation rates; the equal_b model is the model of the likelihood and gives narrower intervals when its assumption holds.
+For tree 1, with equal rates, the full network gave a posterior probability that `b_i > b_g` of `r fmt(fit_full$prob_bi_gt_bg, 2)` (no evidence for a difference); on the 100 trees of Section 6.5 it `r if (sum(stored$reps1$full_prob_bi_gt_bg > 0.95 | stored$reps1$full_prob_bi_gt_bg < 0.05) == 0) "never" else "hardly ever"` claimed a difference. The full model makes no assumption about the two initiation rates; the equal_b model is the model of the likelihood and gives narrower intervals when its assumption holds.
 
-## 15. Using your own data
-
-* **The tree** must be ultrametric, binary and rooted, with all extant species of the clade and 10 to 1,000 tips. `PBD_NN()` accepts an `ape` tree (class `phylo`) or a Newick string, for example `PBD_NN(ape::read.tree("my_tree.tre"), type = "full")`. Small deviations from ultrametricity (rounding in a Newick file) are removed; a root edge is ignored. A tree with polytomies can be made binary with `ape::multi2di()`, but the zero-length branches that this creates are information that the tree does not have; use it with care.
-* **Time.** The rates are returned per unit of time of the branch lengths; see Section 10 for `crown_age`.
-* **Sampling.** The networks were trained on trees in which every species is represented by one random extant member, and all species are present. Missing species are not supported.
-* **Warnings.** Take the warnings of `PBD_NN()` seriously (Section 9). The networks were trained with treestats `r stored$info$treestats_version`.
-* **Which model.** Use the full model when you do not want to assume anything about the two initiation rates, and look at the posterior probability that `b_i > b_g`. If the tree gives no evidence for a difference, the equal_b model gives narrower intervals, and its results can be compared with maximum likelihood (`pbd_ML()`), as in Section 11. Report the mean duration of speciation and the initiation and completion rates with their intervals; do not interpret the extinction rates without looking at how much narrower their posterior is than the prior (Section 9).
-* **Several trees** (for example a posterior sample of a dating analysis): see Section 10.
-
-## 16. Reproducing the stored results
+## 8. Reproducing the stored results
 
 The stored results come from the script `PBD_vignette_precompute.R` in the folder `extdata` of the installed package (`system.file("extdata", "PBD_vignette_precompute.R", package = "PBD")`). It uses only functions of the package and the package coda (for the convergence diagnostics of the chains), with the seeds shown in this document and in the script, and needs both trained models (version 2) and the folder `models/training/results_v2` of the repository. It takes about an hour on two cores. It was run with PBD `r stored$info$PBD_version`, treestats `r stored$info$treestats_version` and `r stored$info$R_version` on `r stored$info$date`, with the model files `r paste(stored$info$model_files, collapse = " and ")`. The scripts that trained the networks, with their settings and seeds, are in the folder `models/training` of the repository.
 

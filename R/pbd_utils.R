@@ -658,3 +658,21 @@ L2phylo2 = function(L,dropextinct = T)
    tree = ape::as.phylo(phy)
    return(tree)
 }
+
+# The ODEs of the likelihood (pbd_loglik_rhs, pbd_loglik_rhs_cpp) with an infinite speciation-completion rate: the model
+# without protractedness, the birth-death model with rates b and mu_g. q is the probability that a lineage has no
+# descendants at the present.
+pbd_bd_q_rhs = function(q,b,mu_g)
+{
+  -(mu_g + b) * q + mu_g + b * q^2
+}
+
+# The initial values of the ODEs of the likelihood. pars1 = c(rate functions, parameters) as in pbd_loglik. With la_1 = Inf
+# the probability p_i starts at 0 instead of 1: in the limit of an infinite completion rate an incipient lineage becomes a
+# good species at once, and p_i equals q_g at every time after 0.
+pbd_ode_init = function(probs,pars1)
+{
+  la = pars1[[3]](0,as.numeric(pars1[5:length(pars1)]))
+  if(isTRUE(any(is.infinite(la)))) { probs[2] = 0 }
+  return(probs)
+}
