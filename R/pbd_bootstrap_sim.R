@@ -1,4 +1,4 @@
-pbd_bootstrap_sim = function(
+pbd_bootstrap_sim <- function(
   brts,
   initparsopt = c(0.2,0.1,1),
   idparsopt = 1:length(initparsopt),

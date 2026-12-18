@@ -24,27 +24,27 @@
 #' @examples
 #'  pbd_durspec_cumdensity(pars = c(0.5,0.3,0.1),3)
 #' @export pbd_durspec_cumdensity
-pbd_durspec_cumdensity = function(pars,tau)
+pbd_durspec_cumdensity <- function(pars,tau)
 {
    # Closed form of the integral of pbd_durspec_density from 0 to tau. Before
    # PBD 1.7.1 this was computed with stats::integrate, which returned values
    # near 0 instead of 1 for tau larger than about 10^4 times the mean
    # duration of speciation.
-   la3 = pars[1]
-   la2 = pars[2]
-   mu2 = pars[3]
+   la3 <- pars[1]
+   la2 <- pars[2]
+   mu2 <- pars[3]
    if(la2 == Inf)
    {
       return(as.numeric(tau >= 0))
    }
-   phi = la2 - la3 + mu2
-   D = sqrt((la2 + la3)^2 + 2*(la2 - la3) * mu2 + mu2^2)
+   phi <- la2 - la3 + mu2
+   D <- sqrt((la2 + la3)^2 + 2*(la2 - la3) * mu2 + mu2^2)
    if(!(D + phi > 0))
    {
       # Speciation is never completed
       return(0 * tau)
    }
-   tau0 = pmax(tau, 0)
-   F = (D + phi) * (-expm1(-D * tau0)) / (D + phi + exp(-D * tau0) * (D - phi))
+   tau0 <- pmax(tau, 0)
+   F <- (D + phi) * (-expm1(-D * tau0)) / (D + phi + exp(-D * tau0) * (D - phi))
    return(F)
 }
