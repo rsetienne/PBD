@@ -41,10 +41,6 @@ be plotted or not}
 that are created during the simulation; if exceeded, the simulation is
 aborted and removed.}
 
-\item{maxtries}{Maximum number of attempts per starting lineage. An error
-is raised when a surviving lineage meeting the conditioning and size
-requirements cannot be simulated within this limit.}
-
 \item{add_shortest_and_longest}{If \code{TRUE}, also return the sampled
 trees \code{stree_shortest} and \code{stree_longest} and their lineage
 tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.}
@@ -53,6 +49,10 @@ tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.}
 \code{igtree.extinct} and \code{igtree.extant}: \code{"black-gray"}
 (default), \code{"solid-dashed"} or \code{"black-red"} (see
 \code{\link{pbd_plot_tree}})}
+
+\item{maxtries}{Maximum number of attempts per starting lineage. An error
+is raised when a surviving lineage meeting the conditioning and size
+requirements cannot be simulated within this limit.}
 }
 \value{
 \item{out}{ A list with the following elements: \cr \cr \code{tree}
