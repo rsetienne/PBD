@@ -21,7 +21,13 @@ corresponds to la_1, the speciation-completion rate \cr \code{pars[3]}
 corresponds to b_2, the speciation-initiation rate of incipient species \cr
 \code{pars[4]} corresponds to mu_1, the extinction rate of good species \cr
 \code{pars[5]} corresponds to mu_2, the extinction rate of incipient species
-\cr}
+\cr \cr
+\code{pars[2] = Inf} gives the model without protractedness: an
+incipient species completes speciation at the moment it is initiated, so
+the process is the constant-rate birth-death process with speciation rate
+b_1 and extinction rate mu_1 (b_2 and mu_2 play no role). Every lineage
+is then a species of its own, and the trees of the result have no
+incipient parts.}
 
 \item{age}{Sets the age for the simulation}
 

@@ -14,7 +14,13 @@
 #' corresponds to b_2, the speciation-initiation rate of incipient species \cr
 #' \code{pars[4]} corresponds to mu_1, the extinction rate of good species \cr
 #' \code{pars[5]} corresponds to mu_2, the extinction rate of incipient species
-#' \cr
+#' \cr \cr
+#' \code{pars[2] = Inf} gives the model without protractedness: an
+#' incipient species completes speciation at the moment it is initiated, so
+#' the process is the constant-rate birth-death process with speciation rate
+#' b_1 and extinction rate mu_1 (b_2 and mu_2 play no role). Every lineage
+#' is then a species of its own, and the trees of the result have no
+#' incipient parts.
 #' @param age Sets the age for the simulation
 #' @param soc Sets whether this age is the stem (1) or crown (2) age
 #' @param plotit Sets whether the various trees produced by the function should
@@ -87,11 +93,23 @@ pbd_sim <- function(pars,
                    plot_style = c("black-gray", "solid-dashed", "black-red"))
 {
 plot_style <- match.arg(plot_style)
+if(length(pars) < 5 || any(is.na(pars[1:5])) || any(pars[1:5] < 0))
+{
+   stop("pars must hold 5 rates >= 0: b_1, la_1, b_2, mu_1, mu_2")
+}
+if(any(is.infinite(pars[c(1,3,4,5)])))
+{
+   stop("only the speciation-completion rate pars[2] can be Inf")
+}
 la1 <- pars[1]
 la2 <- pars[2]
 la3 <- pars[3]
 mu1 <- pars[4]
 mu2 <- pars[5]
+# la2 = Inf: no protractedness. An incipient species completes speciation at once (at its initiation), so there are
+# never incipient species: a good species gives rise to a new good species at rate la1 and goes extinct at rate mu1.
+instant <- is.infinite(la2)
+event_rates <- function(Ng, Ni) c(la1*Ng, mu1*Ng, if(instant) 0 else la2*Ni, la3*Ni, mu2*Ni)
 
 i <- 1
 while(i <= soc)
@@ -114,11 +132,20 @@ while(i <= soc)
       sg <- NULL
       si <- -id
       L <- t(as.matrix(c(id,1,t,-1,-1,1)))
+      if(instant)
+      {
+         # the second crown lineage completes speciation at once: a new species
+         Sid <- Sid + 1
+         L[1,4] <- t
+         L[1,6] <- Sid
+         sg <- id
+         si <- NULL
+      }
    }
 
    Ng <- length(sg)
    Ni <- length(si)
-   rates <- c(la1*Ng,mu1*Ng,la2*Ni,la3*Ni,mu2*Ni)
+   rates <- event_rates(Ng,Ni)
    if(sum(rates) != 0) {
      t <- t + stats::rexp(n = 1, rate = sum(rates))
    } else {
@@ -132,9 +159,18 @@ while(i <= soc)
       {
           parent <- as.numeric(DDD::sample2(sg,1))
           id <- id + 1
-          L <- rbind(L,c(id,parent,t,-1,-1,L[abs(parent) - id1,6]))
-          si <- c(si,-id)
-          Ni <- Ni + 1
+          if(instant)
+          {
+             # the new incipient species completes speciation at once
+             Sid <- Sid + 1
+             L <- rbind(L,c(id,parent,t,t,-1,Sid))
+             sg <- c(sg,id)
+             Ng <- Ng + 1
+          } else {
+             L <- rbind(L,c(id,parent,t,-1,-1,L[abs(parent) - id1,6]))
+             si <- c(si,-id)
+             Ni <- Ni + 1
+          }
       }
       if(event == 2)
       {
@@ -180,7 +216,7 @@ while(i <= soc)
         sg <- NULL
         si <- NULL
       }
-      rates <- c(la1*Ng,mu1*Ng,la2*Ni,la3*Ni,mu2*Ni)
+      rates <- event_rates(Ng,Ni)
       if(sum(rates) != 0) {
         t <- t + stats::rexp(n = 1, rate = sum(rates))
       } else {
