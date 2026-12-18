@@ -1,3 +1,8 @@
+# Include ties in the upper tail of the Monte Carlo null distribution.
+pbd_lr_pvalue <- function(observed, simulated) {
+  (sum(simulated >= observed) + 1) / (length(simulated) + 1)
+}
+
 #' Bootstrap likelihood ratio test of protracted birth-death model of
 #' diversification
 #'
@@ -58,6 +63,11 @@
 #' default is 'subplex'. Alternative is 'simplex'.
 #' @param num_cycles Number of cycles of the optimization (default is 1).
 #' @param verbose if TRUE, explanatory text will be shown
+#' @details With count conditioning (cond = 2), bootstrap trees have the
+#' observed total tip count (including missing species) when both bounds are
+#' zero. With explicit bounds, their counts are sampled within those bounds.
+#' The Monte Carlo p-value includes simulated likelihood ratios equal to the
+#' observed ratio.
 #' @return \item{brtsCR}{a list of sets of branching times generated under the
 #' constant-rates model using the ML parameters under the CR model}
 #' \item{brtsDD}{a list of sets of branching times generated under the
@@ -131,13 +141,17 @@ pbd_LR <- function(
   {
     set.seed(DDD::roundn(seed))
   }
-  infinity <- 10^10
-  age <- max(brts)
+  infinity <- Inf
+  age <- max(abs(brts))
+  observed_tips <- length(brts) + soc - 1 + missnumspec
   cat("Estimating parameters under the constant-rate model ...\n")
-  outCRO <- pbd_ML(brts = brts,initparsopt = initparsoptCR,idparsopt = 1:2,idparsfix = 3,parsfix = 10^8,exteq = 1,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
+  outCRO <- pbd_ML(brts = brts,initparsopt = initparsoptCR,idparsopt = 1:2,idparsfix = 3,parsfix = infinity,exteq = 1,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
   cat("Estimating parameters under the protracted birth-death model ...\n")
   outPBDO <- pbd_ML(brts = brts,initparsopt = initparsoptPBD,idparsopt = 1:3,idparsfix = NULL,parsfix = NULL,exteq = 1,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
-  LRO <- outPBDO$loglik - outCRO$loglik
+  if (outCRO$conv == -1 || outPBDO$conv == -1) {
+    stop("a fit to the observed tree failed, so the likelihood-ratio test cannot start", call. = FALSE)
+  }
+  LRO <- max(0, outPBDO$loglik - outCRO$loglik)
   out <- cbind(NA,NA,outCRO,outPBDO,NA,NA,NA,NA,NA,LRO)
   out <- out[,-c(5,6,8,13,15)]
   newnames <- c("model","mc","b_CR","mu_CR","LL_CR","conv_CR","b_PBD1","mu_PBD1","lambda_PBD1","LL_PBD1","conv_PBD1","b_PBD2","mu_PBD2","lambda_PBD2","LL_PBD2","conv_PBD2","LR")
@@ -154,8 +168,10 @@ pbd_LR <- function(
   for(mc in 1:endmc)
   {
     cat('Simulation pair',mc,'\n')
-    brtsCR[[mc]] <- pbd_sim_cpp(pars = c(parsCR,infinity,parsCR[2]),age = age,parsf = parsfunc,soc = soc,plotltt = 0,methode = methode)
-    brtsPBD[[mc]] <- pbd_sim_cpp(pars = parsPBD,age = age,parsf = parsfunc,soc = soc,plotltt = 0,methode = methode)
+    brtsCR[[mc]] <- pbd_bootstrap_tree(c(parsCR, infinity, parsCR[2]), parsfunc, age,
+                                       soc, cond, n_low, n_up, observed_tips, 0, methode)
+    brtsPBD[[mc]] <- pbd_bootstrap_tree(parsPBD, parsfunc, age,
+                                        soc, cond, n_low, n_up, observed_tips, 0, methode)
     utils::flush.console()
   }
   if(!is.null(outputfilename))
@@ -227,31 +243,6 @@ pbd_LR <- function(
       save(seed,brts,out,opt,brtsCR,brtsPBD,file = outputfilename)
     }
   }
-  inverse_quantile <- function(samples,x)
-  {
-    samplessort <- sort(samples)
-    pup <- which(samplessort > x)
-    if(length(pup) > 0)
-    {
-      if(length(pup) < length(samplessort))
-      {
-        pup <- min(pup)
-        invquant <- (pup + (x - samplessort[pup])/(samplessort[pup - 1] - samplessort[pup]))/length(samples)
-      } else {
-        invquant <- 0
-      }
-    } else {
-      invquant <- 1
-    }
-    return(invquant)
-  }
-  funpvalue <- function(samples,x)
-  {
-    samplessort <- sort(samples)
-    pup <- which(samplessort > x)
-    pvalue <- (length(pup) + 1)/ (length(samples) + 1)
-    return(pvalue)
-  }
   funpoweroftest <- function(samples,x)
   {
     samplessort <- sort(samples)
@@ -259,10 +250,8 @@ pbd_LR <- function(
     poweroftest <- length(pup)/(length(samples) + 1)
     return(poweroftest)
   }
-  #pvalue = 1 - inverse_quantile(out$LR[2:(endmc + 1)],out$LR[1])
-  pvalue <- funpvalue(out$LR[2:(endmc + 1)],out$LR[1])
+  pvalue <- pbd_lr_pvalue(out$LR[1], out$LR[2:(endmc + 1)])
   LRalpha <- as.numeric(stats::quantile(out$LR[2:(endmc + 1)],1 - alpha,type = 4))
-  #poweroftest = 1 - inverse_quantile(out$LR[(endmc + 2):(2 * endmc + 1)],LRalpha)
   poweroftest <- funpoweroftest(out$LR[(endmc + 2):(2 * endmc + 1)],LRalpha)
   if(plotit == TRUE)
   {

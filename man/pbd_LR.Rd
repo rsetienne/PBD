@@ -164,6 +164,13 @@ The output is a list with 3 elements:
 - Etienne, R.S. et al. 2016. Meth. Ecol. Evol. 7: 1092-1099,
 doi: 10.1111/2041-210X.12565 \cr
 }
+\details{
+With count conditioning (cond = 2), bootstrap trees have the
+observed total tip count (including missing species) when both bounds are
+zero. With explicit bounds, their counts are sampled within those bounds.
+The Monte Carlo p-value includes simulated likelihood ratios equal to the
+observed ratio.
+}
 \seealso{
 \code{\link{pbd_loglik}}, \code{\link{pbd_ML}}
 }

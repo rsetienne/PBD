@@ -91,6 +91,13 @@ pbd_sim_cpp <- function(pars,
   if(is.null(ntips)) {
     nd <- sum(stats::rgeom(soc,1 - pT))
   } else {
+    if (!is.numeric(ntips) || length(ntips) != 1L || !is.finite(ntips) ||
+        ntips < soc || ntips != floor(ntips)) {
+      stop("ntips must be a whole number at least as large as soc", call. = FALSE)
+    }
+    if (pT == 0 && ntips > soc) {
+      stop("the requested tip count has probability zero under these rates", call. = FALSE)
+    }
     nd <- ntips - soc
   }
   brts <- rep(0,nd + 1)
@@ -109,4 +116,36 @@ pbd_sim_cpp <- function(pars,
       graphics::plot(c(-brts,0),c(soc:(length(brts) + soc - 1),length(brts) + soc - 1),log = 'y',type = 's',xlab = 'Time',ylab = 'Number of lineages')
   }
   return(brts)
+}
+
+# Simulate complete trees under the tip-count conditioning used for the fit.
+pbd_bootstrap_tree <- function(pars, parsf, age, soc, cond, n_low, n_up,
+                               observed_tips, plotltt, methode) {
+  ntips <- NULL
+  if (cond == 2) {
+    if (n_low == 0 && n_up == 0) {
+      ntips <- observed_tips
+    } else if (n_low == n_up) {
+      ntips <- n_low
+    } else {
+      prob <- pbd_pgeom(pars, parsf, age, soc, methode)
+      if (!is.finite(prob) || prob <= 0 || prob > 1) {
+        stop("unable to compute the distribution of bootstrap tip counts", call. = FALSE)
+      }
+      bounds <- pbd_count_log_bounds(prob, soc, n_low, n_up)
+      if (!is.finite(bounds$hi) || bounds$lo >= bounds$hi) {
+        stop("the bootstrap tip-count window has probability zero", call. = FALSE)
+      }
+      # Draw within the selected tail on the log scale, including rare windows.
+      fraction <- -expm1(bounds$lo - bounds$hi)
+      log_q <- bounds$hi + log1p(-stats::runif(1) * fraction)
+      excess <- stats::qnbinom(log_q, size = soc, prob = prob,
+                              lower.tail = bounds$lower.tail, log.p = TRUE)
+      ntips <- soc + excess
+      # Inversion can round a quantile to a neighboring integer at a bound.
+      ntips <- max(soc, n_low, min(n_up, ntips))
+    }
+  }
+  pbd_sim_cpp(pars = pars, parsf = parsf, age = age, ntips = ntips,
+              soc = soc, plotltt = plotltt, methode = methode)
 }

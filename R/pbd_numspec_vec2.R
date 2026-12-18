@@ -45,11 +45,11 @@ pbd_numspec_vec2 <- function(pars = c(0.3,0.3,0.1,0.1,100),
                                 abstolint,
                                 reltolint,
                                 methode)
-  lx <- length(distr)
-  good <- distr[1:((lx + 1)/2)]
-  orphaned <- distr[((lx + 1)/2 + 1):lx]
-  numspec_tot <- sum(good * c(1:((lx + 1)/2))) +
-                 sum(orphaned * c(1:((lx + 1)/2 - 1)))
+  good_idx <- seq_len((length(distr) + 1L) %/% 2L)
+  good <- distr[good_idx]
+  orphaned <- distr[-good_idx]
+  numspec_tot <- sum(good * seq_along(good)) +
+                 sum(orphaned * seq_along(orphaned))
   numspec_rep <- sum(distr)
   return(list(good = good,
               orphaned = orphaned,

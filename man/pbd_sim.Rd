@@ -11,7 +11,8 @@ pbd_sim(
   plotit = FALSE,
   limitsize = Inf,
   add_shortest_and_longest = FALSE,
-  plot_style = c("black-gray", "solid-dashed", "black-red")
+  plot_style = c("black-gray", "solid-dashed", "black-red"),
+  maxtries = 1e+05
 )
 }
 \arguments{
@@ -39,6 +40,10 @@ be plotted or not}
 \item{limitsize}{Sets a maximum to the number of incipient + good species
 that are created during the simulation; if exceeded, the simulation is
 aborted and removed.}
+
+\item{maxtries}{Maximum number of attempts per starting lineage. An error
+is raised when a surviving lineage meeting the conditioning and size
+requirements cannot be simulated within this limit.}
 
 \item{add_shortest_and_longest}{If \code{TRUE}, also return the sampled
 trees \code{stree_shortest} and \code{stree_longest} and their lineage

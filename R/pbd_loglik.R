@@ -1,14 +1,25 @@
-logcondfun <- function(nn,socsoc,yy)
-{
-  if(socsoc == 1)
-  {
-    nfac <- 0
-  } else
-  {
-    nfac <- log(nn - 1)
+# N - soc is negative binomial. Use the tail that avoids subtracting two
+# probabilities close to one. In either tail, hi - lo is the interval mass.
+pbd_count_log_bounds <- function(prob, soc, lower, upper) {
+  below <- max(lower - soc, 0) - 1
+  at_most <- upper - soc
+  cdf_hi <- stats::pnbinom(at_most, size = soc, prob = prob, log.p = TRUE)
+  if (cdf_hi <= log(0.5)) {
+    cdf_lo <- stats::pnbinom(below, size = soc, prob = prob, log.p = TRUE)
+    return(list(lo = cdf_lo, hi = cdf_hi, lower.tail = TRUE))
   }
-  pnc <- nfac + (nn - socsoc) * log(1 - yy)
-  return(pnc)
+  tail_lo <- stats::pnbinom(at_most, size = soc, prob = prob, lower.tail = FALSE, log.p = TRUE)
+  tail_hi <- stats::pnbinom(below, size = soc, prob = prob, lower.tail = FALSE, log.p = TRUE)
+  list(lo = tail_lo, hi = tail_hi, lower.tail = FALSE)
+}
+
+pbd_count_log_probability <- function(prob, soc, lower, upper) {
+  if (lower == upper) {
+    return(stats::dnbinom(lower - soc, size = soc, prob = prob, log = TRUE))
+  }
+  bounds <- pbd_count_log_bounds(prob, soc, lower, upper)
+  if (!is.finite(bounds$hi) || bounds$lo >= bounds$hi) return(-Inf)
+  bounds$hi + log(-expm1(bounds$lo - bounds$hi))
 }
 
 #' Loglikelihood for protracted birth-death model of diversification
@@ -131,33 +142,22 @@ pbd_loglik <- function(
   {
     n_l <- as.numeric(pars2[6])
     n_u <- as.numeric(pars2[7])
-    if(n_l == 0 & n_u == 0)
-    {
+    if (is.na(n_l) || is.na(n_u) || n_l < 0 || !is.finite(n_l) ||
+        n_l != floor(n_l) || n_u != floor(n_u)) {
+      return(-Inf)
+    }
+    if (n_l == 0 && n_u == 0) {
       n_l <- S + m
       n_u <- S + m
-    } else if(n_l > (S + m) | n_u < (S + m) | n_u < n_l)
-    {
+    } else if (n_l > S + m || n_u < S + m) {
       cat('Lower or upper boundary not possible.\n')
       return(-Inf)
     }
-    if(n_l == soc & n_u == Inf)
-    {
-      logcond <- -soc * log(y[length(brts) + 1,2])
-    } else if(n_u == Inf)
-    {
-      n_u <- n_l - 1
-      n_l <- soc
-      # P(N >= n_l)/H^soc = H^(-soc) - sum_{n = soc}^{n_l - 1} P(N = n)/H^soc
-      logcond <- log(y[length(brts) + 1,2]^(-soc) - sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
-      if(!is.finite(logcond)) # -Inf, or NaN when rounding makes the difference negative
-      {
-        cat('Catastrophic cancellation encountered. Trying now with 10000 as upper bound.\n')
-        logcond <- log(sum(exp(logcondfun((n_u + 1):10000,soc,y[(length(brts) + 1),2]))))
-      }
-    } else
-    {
-      logcond <- log(sum(exp(logcondfun(n_l:n_u,soc,y[(length(brts) + 1),2]))))
-    }
+    prob <- y[length(brts) + 1, 2]
+    if (!is.finite(prob) || prob <= 0 || prob > 1) return(-Inf)
+    # The likelihood uses the count probability divided by H^soc.
+    logcond <- pbd_count_log_probability(prob, soc, n_l, n_u) - soc * log(prob)
+    if (!is.finite(logcond)) return(-Inf)
     loglik <- loglik - logcond
   }
   if(m > 0)

@@ -136,6 +136,11 @@ estimates to compute an estimate of the error in these estimates and to
 assess the goodness-of-fit of the model by comparing maximum likelihoods of
 the simulated data sets to the maximum likelihood of the real data set.
 }
+\details{
+With count conditioning (cond = 2), bootstrap trees have the
+observed total tip count (including missing species) when both bounds are
+zero. With explicit bounds, their counts are sampled within those bounds.
+}
 \seealso{
 \code{\link{pbd_ML}}
 }
