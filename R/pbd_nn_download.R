@@ -86,7 +86,8 @@ pbd_nn_no_model_message <- function(type, dir = pbd_nn_model_dir()) {
 #'   95\% intervals per crown age: initiation rates 0.1 to 100, completion rate 0.001 to 100, extinction rates 0.01 to 10; PBD 1.8.1, treestats
 #'   1.71.13). Version 1 (\code{"v1"}) was trained on 4 million trees per model with 10 to 500 tips and initiation rates from 1 and a completion rate
 #'   from 0.1 (PBD 1.7). Their validation and a comparison with maximum likelihood are in \code{models/training/results_v2/report.md} and
-#'   \code{models/training/results_v1/report.md} of the repository; the vignette \code{vignette("PBD_NN", package = "PBD")} uses version 1.
+#'   \code{models/training/results_v1/report.md} of the repository; the vignette \code{vignette("PBD", package = "PBD")} uses version 2.
+#'   Version 1 remains available so that analyses made with it can be repeated.
 #' @seealso \code{\link{PBD_NN}}
 #' @examples
 #' \dontrun{

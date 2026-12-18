@@ -33,7 +33,9 @@ pbd_plot_styles <- list(
 #' @param lwd Line width.
 #' @param show.tip.label Show the names of the tips (default: only for trees
 #'   of at most 100 tips).
-#' @param legend Add a legend (good, incipient) in the top left corner.
+#' @param legend Add a legend (good, incipient) in the top left corner, in a
+#'   band above the tree that is kept free for it (unless \code{y.lim} is
+#'   given).
 #' @param ... Passed to \code{ape::plot.phylo()}, for example \code{cex},
 #'   \code{root.edge}, \code{x.lim} or \code{main} (only the default type
 #'   \code{"phylogram"} and direction \code{"rightwards"} are possible).
@@ -78,6 +80,11 @@ pbd_plot_tree <- function(tree,
   if (length(maps) != nrow(E)) stop("tree$maps must have one element per edge")
   states <- unique(unlist(lapply(maps, names)))
   if (!all(states %in% c("g", "i"))) stop("the edges must be mapped to the states \"g\" and \"i\" (found: ", paste(states, collapse = ", "), ")")
+  # with a legend: room for it above the tree
+  if (isTRUE(legend) && is.null(dots$y.lim)) {
+    nt <- length(tree$tip.label)
+    dots$y.lim <- c(1, nt + max(2, 0.1 * nt))
+  }
   # draw the tree without edges (for the layout and the tip labels), then the edges
   phy <- list(edge = E, edge.length = tree$edge.length, Nnode = tree$Nnode, tip.label = tree$tip.label, root.edge = tree$root.edge)
   class(phy) <- "phylo"
@@ -103,7 +110,7 @@ pbd_plot_tree <- function(tree,
   }
   if (isTRUE(legend)) {
     graphics::legend("topleft", legend = c("good", "incipient"), col = st$col[c("g", "i")], lty = st$lty[c("g", "i")],
-                     lwd = lwd, bty = "n", inset = 0.01)
+                     lwd = lwd, bty = "n", inset = c(0.01, 0), horiz = TRUE, seg.len = 2.5)
   }
   invisible(st)
 }

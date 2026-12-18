@@ -47,7 +47,7 @@ pbd_nn_download_model("full")             # or "equal_b"
 fit <- PBD_NN(tree, type = "full")
 ```
 
-See the vignette `vignette("PBD_NN", package = "PBD")`, [`models/README.md`](models/README.md) and, for the training on a cluster, [`models/training/README.md`](models/training/README.md).
+See the vignette `vignette("PBD", package = "PBD")` (simulation, plotting, maximum likelihood and the neural networks), [`models/README.md`](models/README.md) and, for the training on a cluster, [`models/training/README.md`](models/training/README.md).
 
 ## Using PBD as a package dependency
 

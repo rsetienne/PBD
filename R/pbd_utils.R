@@ -193,6 +193,47 @@ detphy = function(L, age, ig = F, dropextinct = T)
    return(linlist[7])
 }
 
+# For each lineage, find its most recent split with an extant lineage of a
+# different species. Times run forward from the start of the simulation.
+pbd_sister_split_times <- function(L) {
+  parent_row <- match(abs(L[, 2]), L[, 1])
+  birth_order <- order(L[, 3], L[, 1])
+  extant <- L[, 5] == -1
+  empty <- 0L
+  mixed <- -1L
+  species <- rep(empty, nrow(L))
+  species[extant] <- L[extant, 6]
+  mixed_split <- logical(nrow(L))
+
+  # At each birth, join the daughter subtree to the continuing parent
+  # subtree. Keep only the species label if all its extant tips agree.
+  for (daughter in rev(birth_order)) {
+    parent <- parent_row[daughter]
+    if (is.na(parent) || species[daughter] == empty) next
+
+    if (species[parent] == empty) {
+      species[parent] <- species[daughter]
+    } else if (species[parent] != species[daughter] || species[parent] == mixed) {
+      species[parent] <- mixed
+      mixed_split[daughter] <- TRUE
+    }
+  }
+
+  # Follow the same splits forward so each extant tip inherits the most
+  # recent one whose descendants include at least two species.
+  split_time <- rep(-Inf, nrow(L))
+  for (daughter in birth_order) {
+    parent <- parent_row[daughter]
+    if (is.na(parent)) next
+
+    if (mixed_split[daughter]) {
+      split_time[parent] <- L[daughter, 3]
+    }
+    split_time[daughter] <- split_time[parent]
+  }
+  split_time
+}
+
 #' Internal function to sample a tree from an L table
 #' @param L an L-table at the subspecies level,
 #'   with number of subspecies of rows
@@ -217,127 +258,12 @@ sampletree = function(L, age, samplemethod = "random")
    {
       neworder = order(L[,3],decreasing = F)
    }
-   if (samplemethod == "shortest")
+   if (samplemethod %in% c("shortest", "longest"))
    {
-      M <- matrix(
-        c(rep(-1e10, lenL)),
-        nrow = lenL,
-        ncol = 1
-      )
-      # Add column for 'importance', will be sorted on later
-      L <- cbind(L, M)
-      # Skip 1, because parent 0 is not in L table
-      for (i in seq_len(lenL)[-1]) {
-        # [i,2]: parent
-        # [i,6]: species index
-        # If parent has different species index than daughter
-        if (L[L[i, 2], 6] != L[i, 6]) {
-          # If daughter speciation initiation time is greater than parent 'importance'
-          if (L[L[i, 2], 7] < L[i, 3]) {
-            # Set parent 'importance' to daughter speciation initiation time
-            L[L[i, 2], 7] <- L[i, 3]
-          }
-          # If daughter speciation initiation time is greater than daughter 'importance'
-          if (L[i, 7] < L[i, 3]) {
-            # Set daughter 'importance' to daughter speciation initiation time
-            L[i, 7] <- L[i, 3]
-          }
-        }
-      }
-      # Go backwards because we set everyone's parents which goes youngest to oldest, skip 1, because parent 0 is not in L table
-      for (i in rev(seq_len(lenL)[-1])) {
-        # If daughter 'importance' is set
-        if (L[i, 7] != -1e10) {
-          # If parent 'importance' is less than daughter speciation initiation time
-          if (L[L[i, 2], 7] < L[i, 3]) {
-            # Set parent 'importance' to daughter speciation initiation time
-            L[L[i, 2], 7] <- L[i, 3]
-          }
-        }
-      }
-      # Skip 1, because parent 0 is not in L table
-      for (i in seq_len(lenL)[-1]) {
-        # If daughter 'importance' is not set
-        if (L[i, 7] == -1e10) {
-          # If parent 'importance' is set
-          if (L[L[i, 2], 7] != -1e10) {
-            # If parent 'importance' is greater/equal than daughter speciation initiation time
-            if (L[L[i, 2], 7] >= L[i, 3]) {
-              # Set daughter 'importance' to daughter speciation initiation time
-              L[i, 7] <- L[i, 3]
-              # If parent 'importance' is less than daughter speciation initiation time
-            } else {
-              # Set daughter 'importance' to parent 'importance'
-              L[i, 7] <- L[L[i, 2], 7]
-            }
-          }
-        }
-      }
-      # Order on 'importance'
-      neworder <- order(L[, 7], decreasing = TRUE)
-      # Remove new column
-      L <- L[, -7, drop = FALSE]
-   }
-   if (samplemethod == "longest")
-   {
-     M <- matrix(
-       c(rep(-1e10, lenL)),
-       nrow = lenL,
-       ncol = 1
-     )
-     # Add column for 'importance', will be sorted on later
-     L <- cbind(L, M)
-     # Skip 1, because parent 0 is not in L table
-     for (i in seq_len(lenL)[-1]) {
-       # [i,2]: parent
-       # [i,6]: species index
-       # If parent has different species index than daughter
-       if (L[L[i, 2], 6] != L[i, 6]) {
-         # If daughter speciation initiation time is greater than parent 'importance'
-         if (L[L[i, 2], 7] < L[i, 3]) {
-           # Set parent 'importance' to daughter speciation initiation time
-           L[L[i, 2], 7] <- L[i, 3]
-         }
-         # If daughter speciation initiation time is greater than daughter 'importance'
-         if (L[i, 7] < L[i, 3]) {
-           # Set daughter 'importance' to daughter speciation initiation time
-           L[i, 7] <- L[i, 3]
-         }
-       }
-     }
-     # Go backwards because we set everyone's parents which goes youngest to oldest, skip 1, because parent 0 is not in L table
-     for (i in rev(seq_len(lenL)[-1])) {
-       # If daughter 'importance' is set
-       if (L[i, 7] != -1e10) {
-         # If parent 'importance' is less than daughter speciation initiation time
-         if (L[L[i, 2], 7] < L[i, 3]) {
-           # Set parent 'importance' to daughter speciation initiation time
-           L[L[i, 2], 7] <- L[i, 3]
-         }
-       }
-     }
-     # Skip 1, because parent 0 is not in L table
-     for (i in seq_len(lenL)[-1]) {
-       # If daughter 'importance' is not set
-       if (L[i, 7] == -1e10) {
-         # If parent 'importance' is set
-         if (L[L[i, 2], 7] != -1e10) {
-           # If parent 'importance' is greater/equal than daughter speciation initiation time
-           if (L[L[i, 2], 7] >= L[i, 3]) {
-             # Set daughter 'importance' to daughter speciation initiation time
-             L[i, 7] <- L[i, 3]
-             # If parent 'importance' is less than daughter speciation initiation time
-           } else {
-             # Set daughter 'importance' to parent 'importance'
-             L[i, 7] <- L[L[i, 2], 7]
-           }
-         }
-       }
-     }
-     # Order on 'importance'
-     neworder <- order(L[, 7], decreasing = FALSE)
-     # Remove new column
-     L <- L[, -7, drop = FALSE]
+      split_time <- pbd_sister_split_times(L)
+      # A more recent split means a shorter distance between extant tips.
+      if (samplemethod == "shortest") split_time <- -split_time
+      neworder <- order(split_time, L[, 1])
    }
    L2 = L[neworder,,drop = FALSE]
    ss = NULL
@@ -657,4 +583,22 @@ L2phylo2 = function(L,dropextinct = T)
    phy = ape::read.tree(text = linlist[4])
    tree = ape::as.phylo(phy)
    return(tree)
+}
+
+# The ODEs of the likelihood (pbd_loglik_rhs, pbd_loglik_rhs_cpp) with an infinite speciation-completion rate: the model
+# without protractedness, the birth-death model with rates b and mu_g. q is the probability that a lineage has no
+# descendants at the present.
+pbd_bd_q_rhs = function(q,b,mu_g)
+{
+  -(mu_g + b) * q + mu_g + b * q^2
+}
+
+# The initial values of the ODEs of the likelihood. pars1 = c(rate functions, parameters) as in pbd_loglik. With la_1 = Inf
+# the probability p_i starts at 0 instead of 1: in the limit of an infinite completion rate an incipient lineage becomes a
+# good species at once, and p_i equals q_g at every time after 0.
+pbd_ode_init = function(probs,pars1)
+{
+  la = pars1[[3]](0,as.numeric(pars1[5:length(pars1)]))
+  if(isTRUE(any(is.infinite(la)))) { probs[2] = 0 }
+  return(probs)
 }

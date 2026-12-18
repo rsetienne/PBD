@@ -16,10 +16,14 @@
 #' @param idparsfix The ids of the parameters that should not be optimized,
 #' e.g. c(2,4) if mu_1 and mu_2 should not be optimized, but only b and la_1.
 #' In that case idparsopt must be c(1,3).
-#' @param parsfix The values of the parameters that should not be optimized
-#' @param exteq Sets whether incipient species have the same (1) or different
-#' (0) extinction rate as good species. If exteq = 0, then idparsfix and
-#' idparsopt should together have all parameters 1:4
+#' @param parsfix The values of the parameters that should not be optimized.
+#' \code{idparsfix = 3, parsfix = Inf} (an infinite speciation-completion rate)
+#' fits the model without protractedness, the birth-death model.
+#' @param exteq Sets whether incipient species have the same (1) or separate
+#' (0) extinction rate as good species. With \code{exteq = 1}, assign IDs
+#' 1 through 3 between \code{idparsfix} and \code{idparsopt}. Parameter 4
+#' takes the value of parameter 2 automatically. With \code{exteq = 0},
+#' assign IDs 1 through 4. Each required ID must appear exactly once.
 #' @param parsfunc Specifies functions how the rates depend on time, default
 #' functions are constant functions
 #' @param missnumspec The number of species that are in the clade but missing
@@ -95,11 +99,42 @@ pbd_ML = function(
     cat("The branching times should be numeric.\n")
     out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
   } else {
-    if(exteq == 1){ idexteq = 4 } else { idexteq = NULL }
-    idpars = sort(c(idparsopt,idparsfix,idexteq))
-    if((prod(idpars == (1:4)) != 1) || (length(initparsopt) != length(idparsopt)) || (length(parsfix) != length(idparsfix)))
+    idpars <- c(idparsopt, idparsfix)
+    diagnostic <- NULL
+    if (length(exteq) != 1L || !exteq %in% c(0, 1)) {
+      diagnostic <- "exteq must be 0 (separate extinction rates) or 1 (equal extinction rates)."
+    } else if ((length(idparsopt) > 0L && !is.numeric(idparsopt)) ||
+               (length(idparsfix) > 0L && !is.numeric(idparsfix)) ||
+               any(!idpars %in% 1:4)) {
+      diagnostic <- "idparsopt and idparsfix must contain only parameter IDs 1 through 4."
+    } else if (exteq == 1 && 4L %in% idpars) {
+      diagnostic <- paste(
+        "With exteq = 1, parameter 4 (incipient extinction) takes the value of parameter 2.",
+        "Remove ID 4 and its corresponding value, or use exteq = 0 to set a separate rate."
+      )
+    } else if (anyDuplicated(idpars)) {
+      duplicates <- unique(idpars[duplicated(idpars)])
+      diagnostic <- paste0(
+        "Duplicate parameter IDs in idparsopt or idparsfix: ", paste(duplicates, collapse = ", "),
+        ". Assign each required ID exactly once."
+      )
+    } else if (length(initparsopt) != length(idparsopt)) {
+      diagnostic <- "initparsopt must provide one initial value per ID in idparsopt."
+    } else if (length(parsfix) != length(idparsfix)) {
+      diagnostic <- "parsfix must provide one fixed value per ID in idparsfix."
+    } else {
+      required_ids <- if (exteq == 1) 1:3 else 1:4
+      missing_ids <- setdiff(required_ids, idpars)
+      if (length(missing_ids) > 0L) {
+        diagnostic <- paste0(
+          "Missing parameter IDs: ", paste(missing_ids, collapse = ", "),
+          ". Assign each required ID in idparsopt or idparsfix."
+        )
+      }
+    }
+    if (!is.null(diagnostic))
     {
-      cat("The arguments should be coherent.\n")
+      cat(diagnostic, "\n", sep = "")
       out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
     } else {
       namepars = c("b", "mu_1", "lambda_1", "mu_2")

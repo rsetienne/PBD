@@ -21,7 +21,13 @@ corresponds to la_1, the speciation-completion rate \cr \code{pars[3]}
 corresponds to b_2, the speciation-initiation rate of incipient species \cr
 \code{pars[4]} corresponds to mu_1, the extinction rate of good species \cr
 \code{pars[5]} corresponds to mu_2, the extinction rate of incipient species
-\cr}
+\cr \cr
+\code{pars[2] = Inf} gives the model without protractedness: an
+incipient species completes speciation at the moment it is initiated, so
+the process is the constant-rate birth-death process with speciation rate
+b_1 and extinction rate mu_1 (b_2 and mu_2 play no role). Every lineage
+is then a species of its own, and the trees of the result have no
+incipient parts.}
 
 \item{age}{Sets the age for the simulation}
 
@@ -34,8 +40,9 @@ be plotted or not}
 that are created during the simulation; if exceeded, the simulation is
 aborted and removed.}
 
-\item{add_shortest_and_longest}{Gives the output of the new samplemethods
-'shortest' and 'longest'.}
+\item{add_shortest_and_longest}{If \code{TRUE}, also return the sampled
+trees \code{stree_shortest} and \code{stree_longest} and their lineage
+tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.}
 
 \item{plot_style}{How \code{plotit} draws the incipient parts of
 \code{igtree.extinct} and \code{igtree.extant}: \code{"black-gray"}
@@ -68,6 +75,12 @@ flags without extinct species (both of class \code{c("pbd_tree", "simmap",
 in phylo format, reconstructed using the approximation in Lambert et al.
 2014 \cr \code{reconL} is the matrix corresponding to \code{recontree} \cr
 \code{L0} is a matrix where the crown age is at 0; for internal use only \cr
+When \code{add_shortest_and_longest = TRUE}, \code{stree_shortest} and
+\code{stree_longest} are \code{phylo} trees with one representative per
+extant species. \code{sL_shortest} and \code{sL_longest} are their
+corresponding lineage tables, in the same format as \code{sL_random}. A
+lineage is a selected representative if its extinction time (column 5)
+is \code{-1}.
 }
 }
 \description{
@@ -77,6 +90,19 @@ require that the speciation-initiation rate is the same for good and
 incipient species, and 2) that it simulates the exact protracted speciation
 process, and not the approximation made by the coalescent point process.
 This function provides also the conversion to the approximation as output.
+}
+\details{
+For \code{shortest} and \code{longest}, each extant lineage is
+scored by the distance along the tree to its nearest extant lineage of a
+different species, before choosing representatives. The \code{shortest}
+rule selects the lineage with the smallest such distance within each
+species, and \code{longest} selects the lineage with the largest. Only
+lineages alive at the end of the simulation enter the comparison.
+Ties are resolved by choosing the lowest lineage ID (column 1 of
+\code{L}). Both rules choose
+that same representative if only one species survives. The choices are
+made separately for each species and do not optimize the total branch
+length of the resulting tree.
 }
 \examples{
  pbd_sim(c(0.2,1,0.2,0.1,0.1),15)

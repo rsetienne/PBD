@@ -61,6 +61,16 @@ case "$MODE" in
   *) echo "MODE must be trial, pilot or production"; return 1 2>/dev/null || exit 1 ;;
 esac
 SEEDS_PER_TASK=1000000   # sim_task.R stops with an error if a task would need more seeds than this
+
+# Re-simulation of the draws that the simulation gave up at the emergency brake (MAX_LINEAGES in prior_def.R), from their stored seeds, with a much
+# higher limit: submit_rerun.sh, nn_rerun.sh, rerun_setup.R, rerun_task.R, rerun_summary.R.  A re-run follows exactly the path of the first simulation
+# up to the old limit and then goes on, so it gives the tree that a simulation without a limit gives (if it ends below the new limit).
+RERUN_N=${RERUN_N:-500}                          # draws given up per model that are re-simulated (a random sample; all of them: RERUN_N=all)
+RERUN_PER_TASK=${RERUN_PER_TASK:-10}             # draws per array task
+RERUN_MAX_LINEAGES=${RERUN_MAX_LINEAGES:-2e8}    # the new limit on living lineages (about 55 bytes each: 2e8 needs about 11 GB)
+RERUN_TIME_LIMIT=${RERUN_TIME_LIMIT:-1800}       # seconds of CPU time per draw
+T_RERUN=${T_RERUN:-12:00:00}; MEM_RERUN=${MEM_RERUN:-16G}; T_RERUN_SUMMARY=${T_RERUN_SUMMARY:-01:00:00}; MEM_RERUN_SUMMARY=${MEM_RERUN_SUMMARY:-24G}
+export RERUN_N RERUN_PER_TASK RERUN_MAX_LINEAGES RERUN_TIME_LIMIT
 SIM_THROTTLE=${SIM_THROTTLE:-150}   # at most this many simulation tasks of one model run at the same time (0 = no limit)
 N_MEMBERS=5; [ "$MODE" = trial ] && N_MEMBERS=1; [ "$MODE" = pilot ] && N_MEMBERS=3
 RESULTS_NAME=pbd_nn_v2_${MODE}_results   # name of the folder and of the tarball that collect_results.sh writes

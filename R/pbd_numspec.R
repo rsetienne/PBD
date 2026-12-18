@@ -4,7 +4,7 @@ pbd_pgeom <- function(pars,parsf = c(function(t,pars) {pars[1]},function(t,pars)
   pars1 <- c(parsf,pars)
   abstol <- 1e-16
   reltol <- 1e-10
-  probs <- c(1,1,0,0,0)
+  probs <- pbd_ode_init(c(1,1,0,0,0),pars1)
   y <- deSolve::ode(probs,c(0,age),pbd_loglik_rhs_cpp,c(pars1,0),rtol = reltol,atol = abstol,method = methode)
   pT <- y[2,2]
   return(pT)

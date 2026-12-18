@@ -41,7 +41,7 @@ summary statistics outside the range of the training trees, or an unusual combin
 
 \item{x}{A \code{pbd_nn} object.}
 
-\item{which}{\code{"marginal"} (default): the posterior of each rate (per crown age, log10 scale; histogram) against the prior (dashed line);
+\item{which}{\code{"marginal"} (default): the posterior of each rate (per crown age, on a log scale; histogram) against the prior (dashed line);
 \code{"pairs"}: pairs plot of the posterior draws (log10 of the rates per crown age), which shows trade-offs between rates.}
 
 \item{...}{Further arguments for plotting.}
@@ -85,8 +85,8 @@ is above 5\%.
 The trained models (about 5 MB each) are not part of the package. Download a model once with
   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was
   trained on 20 million trees per model, version 1 on 4 million (see \code{\link{pbd_nn_download_model}}); how to use
-  them, and the validation of version 1 and a comparison with maximum likelihood, are in the vignette
-  \code{vignette("PBD_NN", package = "PBD")}.
+  them, and the validation of version 2 and a comparison with maximum likelihood, are in the vignette
+  \code{vignette("PBD", package = "PBD")}.
 }
 \examples{
 \dontrun{

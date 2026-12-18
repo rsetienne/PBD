@@ -144,6 +144,7 @@ Two caveats for the comparison: the trees have one **random** representative per
 | `nn_validate.sh`, `check_r_vs_torch.R`, `validate_prod.R` | step 4: model file, R against PyTorch, validation |
 | `nn_ml.sh`, `ml_task.R` | step 5: maximum likelihood on check trees |
 | `nn_report.sh`, `report_prod.R`, `collect_results.sh` | step 6: report and results tarball |
+| `submit_rerun.sh`, `nn_rerun.sh`, `nn_rerun_summary.sh`, `rerun_setup.R`, `rerun_task.R`, `rerun_summary.R` | after the run: re-simulation of the draws given up (section 8) |
 
 ## 7. What was tested, and what not (2026-11-30, sandbox: R 4.3.3, treestats 1.71.13, PyTorch 2.15 on 2 CPU cores, no Slurm)
 
@@ -152,3 +153,20 @@ Tested: all scripts ran from beginning to end with `run_local.sh` at the trial s
 Not tested: Slurm itself (dependencies, array jobs), the module names on Habrok and PyTorch 2.7.1, the installation of treestats from CRAN on Habrok, and the production size (memory, run times, 150 passes). The trial on Habrok tests all of these except the size. (Since then all of it ran on Habrok: version 1, 2026-12-07.)
 
 **Version 2 (2026-12-14, same sandbox, PBD 1.8).** The whole chain ran with `run_local.sh` at the trial size with the settings of version 2 (folder `trial_v2/`: 17,850 draws of the full model and 21,170 of the equal_b model gave the 3,500 trees each, 19.6% and 16.5%; 13 and 14 draws were given up at the emergency brake; the bound of the early rejection never failed; R against PyTorch 4.5e-07 and 4.0e-07; validation, maximum likelihood and report with the tip class 501 to 1,000; 0.3 core-hours per model for 3,500 trees, i.e. 0.31 s per tree). The new `pbd_sim_fast()` was checked as described in `README.md` (section 1) and `NEWS.md`: the same trees as PBD 1.7 for the same seeds without the new early stops, the same distribution of trees with and without the early stops and the early rejection, and every stopped crown lineage simulated to the end instead ended with too many species. Not tested: the production size of version 2 (401 tasks per model, 20 million trees in the merge and in training, 32 GB, 8 cores, 40 passes).
+
+## 8. After the run: re-simulating the draws given up at the emergency brake
+
+The production run of version 2 gave up 71,270 (full) and 75,692 (equal_b) draws at the emergency brake (more than 30 million living lineages) or the time limit, nearly all in the corner of the prior where `b_i` (or `b`) is above 15 and `lambda` below 0.003 per crown age (`README.md`, section 1.1). Some of them would have given trees of the window, which are then missing from the training data. Every such draw is stored with its seed (`run_v2/data_<model>/bad_draws.rds`). A re-simulation from the seed with a higher limit follows exactly the path of the first simulation up to the old limit and then goes on, so it gives the tree that a simulation without a limit gives. The scripts below re-simulate a random sample of these draws, to measure how many trees of the window are missing (step 1); with `RERUN_N=all` the same scripts re-simulate all of them, and the trees of the window that they find (with their summary statistics) could then be added to the training data (step 2).
+
+```
+cd /scratch/$USER/PBD_nn/models/training
+git pull                       # PBD 1.8.4 or later (the scripts); the package itself need not be installed again
+bash submit_rerun.sh           # 500 draws per model (and the 3 draws given up at the time limit), 10 per array task
+squeue --me                    # pbdrerun_full, pbdrerun_equal_b, then pbdrerunsum
+cat run_v2/rerun/rerun_summary.txt
+```
+
+* **Settings** (`config.sh`, or set them before the command, e.g. `RERUN_N=1000 bash submit_rerun.sh`): `RERUN_N` = 500 draws per model, `RERUN_PER_TASK` = 10, `RERUN_MAX_LINEAGES` = 2e8 (the new limit: about 11 GB), `RERUN_TIME_LIMIT` = 1800 s per draw, `MEM_RERUN` = 16G, `T_RERUN` = 12 hours. `submit_rerun.sh` draws the sample on the login node (a few seconds of R) and keeps it in `run_v2/rerun/sample_<model>.rds`; submitting again uses the same draws and skips finished tasks. To draw a new (e.g. larger) sample, remove `run_v2/rerun` first.
+* **Cost**: a draw stops at the first of: the end of the simulation, more than 1,000 species found early, 2e8 lineages (about 1 to 3 minutes and 11 GB), 1,800 s. Expect 20 to 60 core-hours for 1,000 draws, in 100 tasks of up to a few hours. If the memory of a task runs out (`OUT_OF_MEMORY` in `sacct`), raise `MEM_RERUN` (e.g. 24G) and submit again.
+* **What the summary says** (`rerun_summary.txt`, per model): how the re-simulated draws ended (a tree of the window; more than 1,000 tips; too many species found early; fewer than 10 tips; still more than 2e8 lineages; time limit), the share of the draws given up that give a tree of the window (with an exact 95% interval; the draws that are still open count once as no and once as yes), how many training trees and draws given up there are in the corner, and from these **the share of the trees of the window that is missing, in the corner and in all**; the tips and lineages of the trees found; time and memory per draw, and what re-simulating all draws given up would cost. `rerun_results_<model>.rds` has one row per draw and the summary statistics of the trees of the window.
+* For every draw `rerun_task.R` first checks that the seed gives the stored rates again (it stops if not). With the old limit (`RERUN_MAX_LINEAGES=3e7`) a re-simulation stops exactly where the first one did (checked in the sandbox).
