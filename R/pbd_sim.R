@@ -32,6 +32,9 @@
 #' @param limitsize Sets a maximum to the number of incipient + good species
 #' that are created during the simulation; if exceeded, the simulation is
 #' aborted and removed.
+#' @param maxtries Maximum number of attempts per starting lineage. An error
+#'   is raised when a surviving lineage meeting the conditioning and size
+#'   requirements cannot be simulated within this limit.
 #' @param add_shortest_and_longest If \code{TRUE}, also return the sampled
 #'   trees \code{stree_shortest} and \code{stree_longest} and their lineage
 #'   tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.
@@ -90,9 +93,24 @@ pbd_sim <- function(pars,
                    plotit = FALSE,
                    limitsize = Inf,
                    add_shortest_and_longest = FALSE,
-                   plot_style = c("black-gray", "solid-dashed", "black-red"))
+                   plot_style = c("black-gray", "solid-dashed", "black-red"),
+                   maxtries = 1e5)
 {
 plot_style <- match.arg(plot_style)
+if (!is.numeric(age) || length(age) != 1L || !is.finite(age) || age <= 0) {
+   stop("age must be one finite, positive number", call. = FALSE)
+}
+if (length(soc) != 1L || !soc %in% c(1, 2)) {
+   stop("soc must be 1 (stem) or 2 (crown)", call. = FALSE)
+}
+if (!is.numeric(limitsize) || length(limitsize) != 1L ||
+    is.na(limitsize) || limitsize < 1) {
+   stop("limitsize must be at least one", call. = FALSE)
+}
+if (!is.numeric(maxtries) || length(maxtries) != 1L || !is.finite(maxtries) ||
+    maxtries < 1 || maxtries != floor(maxtries)) {
+   stop("maxtries must be a positive whole number", call. = FALSE)
+}
 if(length(pars) < 5 || any(is.na(pars[1:5])) || any(pars[1:5] < 0))
 {
    stop("pars must hold 5 rates >= 0: b_1, la_1, b_2, mu_1, mu_2")
@@ -103,6 +121,10 @@ if(any(is.infinite(pars[c(1,3,4,5)])))
 }
 la1 <- pars[1]
 la2 <- pars[2]
+if (soc == 2 && la2 == 0) {
+   stop("crown conditioning requires a positive speciation-completion rate",
+        call. = FALSE)
+}
 la3 <- pars[3]
 mu1 <- pars[4]
 mu2 <- pars[5]
@@ -112,8 +134,14 @@ instant <- is.infinite(la2)
 event_rates <- function(Ng, Ni) c(la1*Ng, mu1*Ng, if(instant) 0 else la2*Ni, la3*Ni, mu2*Ni)
 
 i <- 1
+tries <- 0
 while(i <= soc)
 {
+   if (tries >= maxtries) {
+      stop("could not simulate starting lineage ", i, " within ", maxtries,
+           " attempts under the requested conditioning and size limit", call. = FALSE)
+   }
+   tries <- tries + 1
    t <- 0
    if(i == 1)
    {
@@ -228,6 +256,7 @@ while(i <= soc)
        if((Ng + Ni) > 0)
        {
            i <- i + 1
+           tries <- 0
            L1 <- L
            id1 <- id
            Sid1 <- Sid

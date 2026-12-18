@@ -26,36 +26,31 @@
 #'  pbd_durspec_quantile(pars = c(0.5,0.3,0.1),0.5)
 #'  pbd_durspec_quantile(pars = c(0.5,0.3,0.1),c(0.025,0.5,0.975))
 #' @export pbd_durspec_quantile
-pbd_durspec_quantile = function(pars,p)
+pbd_durspec_quantile <- function(pars,p)
 {
    if(!is.numeric(p) || length(p) == 0 || any(is.na(p)) || any(p < 0) || any(p > 1))
    {
       stop("p must be a probability (or vector of probabilities) between 0 and 1")
    }
-   q = rep(0, length(p))
-   expdurspec = pbd_durspec_mean(pars)
-   if(!is.na(expdurspec) && expdurspec < 1E-7)
-   {
-      # (Nearly) instantaneous speciation completion
-      return(q)
-   }
+   q <- rep(0, length(p))
+   la2 <- pars[2]
+   if (la2 == Inf) return(q)
    # Closed-form inverse of the cumulative density (see pbd_durspec_cumdensity).
    # Before PBD 1.7.1 the quantile was found by expanding a bracket until the
    # numerically integrated cumulative density exceeded p, which never ended
    # for p = 1 (and for p very close to 1).
-   la3 = pars[1]
-   la2 = pars[2]
-   mu2 = pars[3]
-   phi = la2 - la3 + mu2
-   D = sqrt((la2 + la3)^2 + 2*(la2 - la3) * mu2 + mu2^2)
-   pos = p > 0
+   la3 <- pars[1]
+   mu2 <- pars[3]
+   phi <- la2 - la3 + mu2
+   D <- sqrt((la2 + la3)^2 + 2*(la2 - la3) * mu2 + mu2^2)
+   pos <- p > 0
    if(!is.finite(D) || !(D + phi > 0))
    {
       # No finite duration: speciation is never completed
-      q[pos] = Inf
+      q[pos] <- Inf
    } else {
-      pp = p[pos]
-      q[pos] = (log1p(pp * (D - phi) / (D + phi)) - log1p(-pp)) / D
+      pp <- p[pos]
+      q[pos] <- (log1p(pp * (D - phi) / (D + phi)) - log1p(-pp)) / D
    }
    return(q)
 }

@@ -20,7 +20,7 @@
 #' @examples
 #'  pbd_durspec_mean(pars = c(0.5,0.3,0.1)) 
 #' @export pbd_durspec_mean
-pbd_durspec_mean = function(pars)
+pbd_durspec_mean <- function(pars)
 {
   # Do not check 'pars' being valid, as this is the classic behavior
   pbd_durspec_mean_impl(la2 = pars[2], la3 = pars[1], mu2 = pars[3])
@@ -62,7 +62,7 @@ pbd_durspec_mean = function(pars)
 #'     tolerance = 0.000001)
 #' 
 #' @export pbd_mean_durspecs
-pbd_mean_durspecs = function(eris, scrs, siris) {
+pbd_mean_durspecs <- function(eris, scrs, siris) {
 
   # Find invalid indices
   invalid <- eris < 0.0 | is.na(eris) |
@@ -115,7 +115,7 @@ pbd_mean_durspecs = function(eris, scrs, siris) {
 #'     tolerance = 0.000001)
 #' 
 #' @export pbd_mean_durspec
-pbd_mean_durspec = function(eri, scr, siri) {
+pbd_mean_durspec <- function(eri, scr, siri) {
   if (is.na(eri) || eri < 0.0) {
     stop("extinction rate of incipient species must be zero or positive")
   }
@@ -151,7 +151,7 @@ pbd_mean_durspec = function(eri, scr, siri) {
 #' counteracts the pull of the present: protracted speciation can explain
 #' observed slowdowns in diversification." Systematic Biology 61.2 (2012):
 #' 204-213.
-pbd_durspec_mean_impl = function(la2, la3, mu2)
+pbd_durspec_mean_impl <- function(la2, la3, mu2)
 {
   if(la2 == Inf) {
     rho_mean <- 0.0

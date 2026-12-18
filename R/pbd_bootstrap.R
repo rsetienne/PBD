@@ -56,6 +56,9 @@
 #' versions)
 #' @param num_cycles Number of cycles of the optimization (default is 1).
 #' @param verbose if TRUE, explanatory text will be shown
+#' @details With count conditioning (cond = 2), bootstrap trees have the
+#' observed total tip count (including missing species) when both bounds are
+#' zero. With explicit bounds, their counts are sampled within those bounds.
 #' @return A list of three dataframes. The first dataframe contains the maximum
 #' likelihood results of the real data set, the second contains the simulated
 #' trees, and the third dataframe, with number of rows equal to endmc, contain
@@ -77,7 +80,7 @@
 #' @seealso \code{\link{pbd_ML}}
 #' @keywords models
 #' @export pbd_bootstrap
-pbd_bootstrap = function(
+pbd_bootstrap <- function(
   brts,
   initparsopt = c(0.2,0.1,1),
   idparsopt = 1:length(initparsopt),
@@ -110,34 +113,37 @@ if(plotltt == 1)
 {
     graphics::plot(c(-brts,0),c(soc:(length(brts)+soc-1),length(brts)+soc-1),log = 'y',type = 's',xlab = 'Time',ylab = 'Number of lineages')
 }
-empout = pbd_ML(brts = brts,initparsopt = initparsopt,idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
-MLpars = as.numeric(c(empout[1:4]))
+empout <- pbd_ML(brts = brts,initparsopt = initparsopt,idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = missnumspec,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
+if (empout$conv == -1) stop("the fit to the observed tree failed, so the bootstrap cannot start", call. = FALSE)
+MLpars <- as.numeric(c(empout[1:4]))
+observed_tips <- length(brts) + soc - 1 + missnumspec
 # durations of speciation only for a successful fit (a failed fit returns -1 for every parameter)
-durspec_mean_median = function(pars)
+durspec_mean_median <- function(pars)
 {
   if(any(pars[c(1,3,4)] < 0)) { return(c(NA,NA)) }
   c(pbd_durspec_mean(c(pars[1],pars[3],pars[4])),pbd_durspec_quantile(c(pars[1],pars[3],pars[4]),0.5))
 }
-ds = durspec_mean_median(MLpars)
-exp_durspec = ds[1]
-median_durspec = ds[2]
-empout = cbind(ntips = length(brts) + soc - 1,empout,exp_durspec,median_durspec)
-simout = NULL
+ds <- durspec_mean_median(MLpars)
+exp_durspec <- ds[1]
+median_durspec <- ds[2]
+empout <- cbind(ntips = length(brts) + soc - 1,empout,exp_durspec,median_durspec)
+simout <- NULL
 cat('Bootstrapping ...\n\n')
-trees = list()
+trees <- list()
 for(i in 1:endmc)
 {
    cat('Simulated data set',i,'out of',endmc,'\n')
    utils::flush.console()
-   simbrts = pbd_sim_cpp(pars = MLpars, parsf = parsfunc, age = max(abs(brts)), soc = soc, plotltt = plotltt, methode = methode)
-   trees[[i]] = DDD::brts2phylo(simbrts, root = (soc == 1))
+   simbrts <- pbd_bootstrap_tree(MLpars, parsfunc, max(abs(brts)), soc, cond,
+                                 n_low, n_up, observed_tips, plotltt, methode)
+   trees[[i]] <- DDD::brts2phylo(simbrts, root = (soc == 1))
    # the initial values must be those of the optimized parameters (idparsopt), not the first 3 or 4 parameters
-   simML = pbd_ML(brts = simbrts,initparsopt = MLpars[idparsopt],idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = 0,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
-   simMLpars = as.numeric(unlist(simML[1:4]))
-   ds = durspec_mean_median(simMLpars)
-   exp_durspec = ds[1]
-   median_durspec = ds[2]
-   simout = rbind(simout,cbind(ntips = length(simbrts) + soc - 1,simML,exp_durspec,median_durspec))
+   simML <- pbd_ML(brts = simbrts,initparsopt = MLpars[idparsopt],idparsopt = idparsopt,idparsfix = idparsfix,parsfix = parsfix,exteq = exteq,parsfunc = parsfunc,missnumspec = 0,cond = cond,btorph = btorph,soc = soc,methode = methode,n_low = n_low,n_up = n_up,tol = tol,maxiter = maxiter, optimmethod = optimmethod, num_cycles = num_cycles, verbose = verbose)
+   simMLpars <- as.numeric(unlist(simML[1:4]))
+   ds <- durspec_mean_median(simMLpars)
+   exp_durspec <- ds[1]
+   median_durspec <- ds[2]
+   simout <- rbind(simout,cbind(ntips = length(simbrts) + soc - 1,simML,exp_durspec,median_durspec))
 }
 return(list(empout,trees,simout))
 }

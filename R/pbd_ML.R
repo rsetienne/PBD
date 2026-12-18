@@ -71,7 +71,7 @@
 #' pbd_ML(1:10,initparsopt = c(4.640321,4.366528,0.030521), exteq = 1)
 #'
 #' @export pbd_ML
-pbd_ML = function(
+pbd_ML <- function(
   brts,
   initparsopt = c(0.2,0.1,1),
   idparsopt = 1:length(initparsopt),
@@ -93,11 +93,11 @@ pbd_ML = function(
   verbose = TRUE)
 {
   #options(warn=-1)
-  brts = sort(abs(as.numeric(brts)),decreasing = TRUE)
+  brts <- sort(abs(as.numeric(brts)),decreasing = TRUE)
   if(is.numeric(brts) == FALSE)
   {
     cat("The branching times should be numeric.\n")
-    out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
+    out2 <- data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
   } else {
     idpars <- c(idparsopt, idparsfix)
     diagnostic <- NULL
@@ -135,54 +135,54 @@ pbd_ML = function(
     if (!is.null(diagnostic))
     {
       cat(diagnostic, "\n", sep = "")
-      out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
+      out2 <- data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
     } else {
-      namepars = c("b", "mu_1", "lambda_1", "mu_2")
-      if(length(namepars[idparsopt]) == 0) { optstr = "nothing" } else { optstr = namepars[idparsopt] }
+      namepars <- c("b", "mu_1", "lambda_1", "mu_2")
+      if(length(namepars[idparsopt]) == 0) { optstr <- "nothing" } else { optstr <- namepars[idparsopt] }
       if (verbose) { cat("You are optimizing",optstr,"\n") }
-      if(length(namepars[idparsfix]) == 0) { fixstr = "nothing" } else { fixstr = namepars[idparsfix] }
+      if(length(namepars[idparsfix]) == 0) { fixstr <- "nothing" } else { fixstr <- namepars[idparsfix] }
       if (verbose) { cat("You are fixing",fixstr,"\n") }
-      if(exteq == 1) { fixstr = "exactly" } else { fixstr = "not" }
+      if(exteq == 1) { fixstr <- "exactly" } else { fixstr <- "not" }
       if (verbose) { cat("Extinction rate of incipient species is",fixstr,"the same as for good species.\n") }
-      trparsopt = initparsopt/(1 + initparsopt)
-      trparsfix = parsfix/(1 + parsfix)
-      trparsfix[parsfix == Inf] = 1
-      pars2 = c(cond,btorph,soc,0,methode,n_low,n_up)
+      trparsopt <- initparsopt/(1 + initparsopt)
+      trparsfix <- parsfix/(1 + parsfix)
+      trparsfix[parsfix == Inf] <- 1
+      pars2 <- c(cond,btorph,soc,0,methode,n_low,n_up)
       utils::flush.console()
-      initloglik = pbd_loglik_choosepar(trparsopt = trparsopt,trparsfix = trparsfix,idparsopt = idparsopt,idparsfix = idparsfix,exteq = exteq,parsfunc = parsfunc,pars2 = pars2,brts = brts,missnumspec = missnumspec)
+      initloglik <- pbd_loglik_choosepar(trparsopt = trparsopt,trparsfix = trparsfix,idparsopt = idparsopt,idparsfix = idparsfix,exteq = exteq,parsfunc = parsfunc,pars2 = pars2,brts = brts,missnumspec = missnumspec)
       if (verbose) { cat("The likelihood for the initial parameter values is",initloglik,"\n") }
       utils::flush.console()
       if(initloglik == -Inf)
       {
         cat("The initial parameter values have a likelihood that is equal to 0 or below machine precision. Try again with different initial values.\n")
-        out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
+        out2 <- data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
       } else {
         if (verbose) { cat("Optimizing the likelihood - this may take a while.","\n") }
         utils::flush.console()
-        optimpars = c(tol,maxiter)
-        out = DDD::optimizer(optimmethod = optimmethod,optimpars = optimpars,fun = pbd_loglik_choosepar,trparsopt = trparsopt,trparsfix = trparsfix,idparsopt = idparsopt,idparsfix = idparsfix,exteq = exteq, parsfunc = parsfunc, pars2 = pars2,brts = brts, missnumspec = missnumspec, num_cycles = num_cycles)
+        optimpars <- c(tol,maxiter)
+        out <- DDD::optimizer(optimmethod = optimmethod,optimpars = optimpars,fun = pbd_loglik_choosepar,trparsopt = trparsopt,trparsfix = trparsfix,idparsopt = idparsopt,idparsfix = idparsfix,exteq = exteq, parsfunc = parsfunc, pars2 = pars2,brts = brts, missnumspec = missnumspec, num_cycles = num_cycles)
         if(out$conv > 0)
         {
           cat("Optimization has not converged. Try again with different initial values.\n")
-          out2 = data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
+          out2 <- data.frame(b = -1, mu_1 = -1, lambda_1 = -1,mu_2 = -1, loglik = -1, df = -1, conv = -1)
         } else {
-          MLtrpars = as.numeric(unlist(out$par))
-          MLpars = MLtrpars/(1-MLtrpars)
-          MLpars1 = rep(0,4)
-          MLpars1[idparsopt] = MLpars
-          if(length(idparsfix) != 0) { MLpars1[idparsfix] = parsfix }
+          MLtrpars <- as.numeric(unlist(out$par))
+          MLpars <- MLtrpars/(1-MLtrpars)
+          MLpars1 <- rep(0,4)
+          MLpars1[idparsopt] <- MLpars
+          if(length(idparsfix) != 0) { MLpars1[idparsfix] <- parsfix }
           # mu_2 equals mu_1, whether mu_1 was optimized or fixed
           # (MLpars[2] is only mu_1 when idparsopt starts with 1:2)
-          if(exteq == 1) { MLpars1[4] = MLpars1[2] }
-          if(MLpars1[3] > 10^7){MLpars1[3] = Inf}
-          ML = as.numeric(unlist(out$fvalues))
-          out2 = data.frame(b = MLpars1[1],mu_1 = MLpars1[2],lambda_1 = MLpars1[3], mu_2 = MLpars1[4], loglik = ML, df = length(initparsopt), conv = unlist(out$conv))
+          if(exteq == 1) { MLpars1[4] <- MLpars1[2] }
+          if(MLpars1[3] > 10^7){MLpars1[3] <- Inf}
+          ML <- as.numeric(unlist(out$fvalues))
+          out2 <- data.frame(b = MLpars1[1],mu_1 = MLpars1[2],lambda_1 = MLpars1[3], mu_2 = MLpars1[4], loglik = ML, df = length(initparsopt), conv = unlist(out$conv))
           if(verbose)
           {
-             s1 = sprintf('Maximum likelihood parameter estimates: b: %f, mu_1: %f, lambda_1: %f, mu_2: %f',MLpars1[1],MLpars1[2],MLpars1[3],MLpars1[4])
-             s2 = sprintf('Maximum loglikelihood: %f',ML)
-             s3 = sprintf('The expected duration of speciation for these parameters is: %f',pbd_durspec_mean(c(MLpars1[1],MLpars1[3],MLpars1[4])))
-             s4 = sprintf('The median duration of speciation for these parameters is: %f',pbd_durspec_quantile(c(MLpars1[1],MLpars1[3],MLpars1[4]),0.5))
+             s1 <- sprintf('Maximum likelihood parameter estimates: b: %f, mu_1: %f, lambda_1: %f, mu_2: %f',MLpars1[1],MLpars1[2],MLpars1[3],MLpars1[4])
+             s2 <- sprintf('Maximum loglikelihood: %f',ML)
+             s3 <- sprintf('The expected duration of speciation for these parameters is: %f',pbd_durspec_mean(c(MLpars1[1],MLpars1[3],MLpars1[4])))
+             s4 <- sprintf('The median duration of speciation for these parameters is: %f',pbd_durspec_quantile(c(MLpars1[1],MLpars1[3],MLpars1[4]),0.5))
              cat("\n",s1,"\n",s2,"\n",s3,"\n",s4,"\n")
              utils::flush.console()
           }

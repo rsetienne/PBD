@@ -11,7 +11,8 @@ pbd_sim(
   plotit = FALSE,
   limitsize = Inf,
   add_shortest_and_longest = FALSE,
-  plot_style = c("black-gray", "solid-dashed", "black-red")
+  plot_style = c("black-gray", "solid-dashed", "black-red"),
+  maxtries = 1e+05
 )
 }
 \arguments{
@@ -48,6 +49,10 @@ tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.}
 \code{igtree.extinct} and \code{igtree.extant}: \code{"black-gray"}
 (default), \code{"solid-dashed"} or \code{"black-red"} (see
 \code{\link{pbd_plot_tree}})}
+
+\item{maxtries}{Maximum number of attempts per starting lineage. An error
+is raised when a surviving lineage meeting the conditioning and size
+requirements cannot be simulated within this limit.}
 }
 \value{
 \item{out}{ A list with the following elements: \cr \cr \code{tree}
