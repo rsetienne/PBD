@@ -22,27 +22,17 @@ process."><!-- mathjax --><script src="https://cdnjs.cloudflare.com/ajax/libs/ma
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.7</span>
       </span>
     </div>
 
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav"><li>
+  <a href="../articles/PBD.html">Get started</a>
+</li>
+<li>
   <a href="../reference/index.html">Reference</a>
 </li>
-<li class="dropdown">
-  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    Articles
-
-    <span class="caret"></span>
-  </a>
-  <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/PBD_ML_demo.html">pbd_ML demo</a>
-    </li>
-    <li>
-      <a href="../articles/PBD_NN.html">PBD_NN: estimating the rates of the protracted birth-death model with a neural network</a>
-    </li>
-  </ul></li>
 <li>
   <a href="../news/index.html">Changelog</a>
 </li>
@@ -107,7 +97,10 @@ extinction rate of good species <br><code>pars[3]</code> corresponds to la_1 (=
 la_2 in Etienne &amp; Rosindell 2012) = speciation completion rate <br><code>pars[4]</code> corresponds to mu_2 (= mu_i in ER2012) = extinction rate of
 incipient species <br> When rates depend on time this time dependence should
 be specified in pars1f and pars1 then becomes the parameters used in pars1f
-<br><br></p></dd>
+<br><br>
+A speciation-completion rate of <code>Inf</code> gives the model without
+protractedness: the birth-death model with speciation rate b and extinction
+rate mu_1 (mu_2 then plays no role). <br><br></p></dd>
 
 
 <dt id="arg-parsf">parsf<a class="anchor" aria-label="anchor" href="#arg-parsf"></a></dt>

@@ -17,27 +17,17 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.7</span>
       </span>
     </div>
 
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav"><li>
+  <a href="../articles/PBD.html">Get started</a>
+</li>
+<li>
   <a href="../reference/index.html">Reference</a>
 </li>
-<li class="dropdown">
-  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    Articles
-
-    <span class="caret"></span>
-  </a>
-  <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/PBD_ML_demo.html">pbd_ML demo</a>
-    </li>
-    <li>
-      <a href="../articles/PBD_NN.html">PBD_NN: estimating the rates of the protracted birth-death model with a neural network</a>
-    </li>
-  </ul></li>
 <li>
   <a href="../news/index.html">Changelog</a>
 </li>
@@ -60,6 +50,48 @@
       <small>Source: <a href="https://github.com/rsetienne/PBD/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.7" id="pbd-187">PBD 1.8.7<a class="anchor" aria-label="anchor" href="#pbd-187"></a></h2>
+<ul><li>
+<strong>The likelihood with an infinite speciation-completion rate</strong> (<code>lambda_1 = Inf</code>, the third rate of <code><a href="../reference/pbd_loglik.html">pbd_loglik()</a></code>): the ODE solver stopped with “Excessive precision requested”. It now gives the model without protractedness, the birth-death model with speciation rate <code>b</code> and extinction rate <code>mu_1</code> (<code>mu_2</code> plays no role). The ODEs of the likelihood are solved in their limit: an incipient lineage is a good species at once, so the probabilities <code>p_i</code>, <code>q_i</code> and <code>q_g</code> all follow the extinction probability of the birth-death process (and <code>p_i</code> starts at 0). This also covers time-dependent rates. The same holds for <code><a href="../reference/pbd_brts_density.html">pbd_brts_density()</a></code>, <code><a href="../reference/pbd_numspec_mean.html">pbd_numspec_mean()</a></code> and the other <code>pbd_numspec_</code> functions, and <code><a href="../reference/pbd_sim_cpp.html">pbd_sim_cpp()</a></code> (and so <code><a href="../reference/pbd_bootstrap.html">pbd_bootstrap()</a></code>). <code><a href="../reference/pbd_ML.html">pbd_ML()</a></code> with <code>idparsfix = 3, parsfix = Inf</code> fits the birth-death model. Checked: <code><a href="../reference/pbd_loglik.html">pbd_loglik()</a></code> equals <code><a href="https://rsetienne.github.io/DDD/reference/bd_loglik.html" class="external-link">DDD::bd_loglik()</a></code> for all 24 combinations of <code>cond</code> (0, 1, 2), <code>btorph</code>, <code>soc</code> and <code>missnumspec</code>; <code><a href="../reference/pbd_ML.html">pbd_ML()</a></code> gives the same maximum as <code><a href="https://rsetienne.github.io/DDD/reference/bd_ML.html" class="external-link">DDD::bd_ML()</a></code>; the node depths of <code><a href="../reference/pbd_sim_cpp.html">pbd_sim_cpp()</a></code> follow the birth-death coalescent point process; with finite rates the results are unchanged.</li>
+<li>
+<strong>The vignette is reorganised</strong>: Section 5 holds all of how to use the networks (5.1 the two models, 5.2 getting started, 5.3 a tree, 5.4 <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code>, 5.5 the result, 5.6 units of time and several trees, 5.7 your own data); Section 6 compares the networks with maximum likelihood (6.1 to 6.4 on one tree, 6.5 on 100 trees with the same rates, 6.6 on trees with rates drawn from the prior); Section 7 is the full model with different initiation rates; Section 8 how the stored results were made.</li>
+<li>Tests (<code>test-pbd_la_inf.R</code>).</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.6" id="pbd-186">PBD 1.8.6<a class="anchor" aria-label="anchor" href="#pbd-186"></a></h2>
+<ul><li>
+<strong><code><a href="../reference/pbd_sim.html">pbd_sim()</a></code> with an infinite speciation-completion rate</strong> (<code>pars[2] = Inf</code>) stopped with the error “missing value where TRUE/FALSE needed” (the rate of completion events was <code>Inf * 0</code>). It now gives the model without protractedness: an incipient species completes speciation at its initiation, so the process is the constant-rate birth-death process with speciation rate <code>b_1</code> and extinction rate <code>mu_1</code> (<code>b_2</code> and <code>mu_2</code> play no role). Every lineage is a species of its own: <code>tree</code>, <code>stree_random</code>, <code>stree_oldest</code>, <code>stree_youngest</code> and <code>recontree</code> have the same branching times, and <code>igtree.extinct</code> and <code>igtree.extant</code> have no incipient parts. Checked: the number of tips agrees with that of a birth-death process conditioned on the survival of both crown lineages.</li>
+<li>
+<strong><code><a href="../reference/pbd_sim_fast.html">pbd_sim_fast()</a></code></strong> refused <code>la = Inf</code> (“pars must be 5 finite rates”); it now gives the same birth-death model (also with <code>max_species</code>, <code>full_tree</code> and <code>return_L</code>).</li>
+<li>
+<code><a href="../reference/pbd_sim.html">pbd_sim()</a></code> checks its rates: 5 rates &gt;= 0, and only <code>pars[2]</code> can be <code>Inf</code> (before, other values gave obscure errors). For finite rates both simulators give exactly the same results as before for the same seed (checked on 30 rate sets).</li>
+<li>The vignette mentions <code>lambda = Inf</code>; tests for both simulators.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.5" id="pbd-185">PBD 1.8.5<a class="anchor" aria-label="anchor" href="#pbd-185"></a></h2>
+<ul><li>
+<strong>One vignette instead of two</strong>: <code><a href="../articles/PBD.html">vignette("PBD", package = "PBD")</a></code> replaces <code>PBD_ML_demo</code> and <code>PBD_NN</code>. It covers the model and the order of the rates in the different functions (Section 1), simulation with <code><a href="../reference/pbd_sim.html">pbd_sim()</a></code> and <code><a href="../reference/pbd_sim_fast.html">pbd_sim_fast()</a></code> and the trees that they return (2), plotting the good and incipient parts of a tree in the styles <code>"black-gray"</code>, <code>"solid-dashed"</code> and <code>"black-red"</code> and with your own colours and line types (3), maximum likelihood and the parametric bootstrap (4, the former <code>PBD_ML_demo</code>), and the neural networks with their comparison with maximum likelihood (5 to 16, the former <code>PBD_NN</code>). The example of maximum likelihood now passes the rates to <code><a href="../reference/pbd_loglik.html">pbd_loglik()</a></code> in its own order (<code>b</code>, <code>mu_1</code>, <code>lambda_1</code>, <code>mu_2</code>; the old demo passed them in the order of <code><a href="../reference/pbd_sim.html">pbd_sim()</a></code>, so its log-likelihood “at the true rates” was not at the true rates).</li>
+<li>Figures: the trees are drawn large and without overlapping tip labels (the old demo drew them at 3 by 3 inches with the default size of <code>html_vignette</code>); log axes are labelled with the values themselves, or with 10^k for every tick when the range is wide (no more mixing of <code>1e-04</code> and <code>0.001</code>); the tip classes of the last figure are readable; axis titles are no longer cut off.</li>
+<li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> of a result of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code>: three panels per row with a legend, the rates on a log axis labelled with their values (per crown age), <code>density</code> on the y axis, the posterior in blue. <code>plot(fit, which = "pairs")</code> has clearer labels.</li>
+<li>
+<code>pbd_plot_tree(legend = TRUE)</code> keeps a band above the tree free for the legend (one line), so that the legend no longer covers the tree.</li>
+<li>
+<code>.gitignore</code> and <code>.Rbuildignore</code>: the folders <code>vignettes/*_files</code> that knitting a vignette can leave behind.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.4" id="pbd-184">PBD 1.8.4<a class="anchor" aria-label="anchor" href="#pbd-184"></a></h2>
+<ul><li>
+<strong>Re-simulation of the draws that the training run gave up</strong> (<code>models/training/</code>: <code>submit_rerun.sh</code>, <code>nn_rerun.sh</code>, <code>nn_rerun_summary.sh</code>, <code>rerun_setup.R</code>, <code>rerun_task.R</code>, <code>rerun_summary.R</code>; settings <code>RERUN_*</code> in <code>config.sh</code>; <code>README_HABROK.md</code> section 8). The draws given up at the emergency brake of 30 million living lineages (or at the time limit) are simulated again from their stored seeds with a much higher limit (default 2e8 lineages, 16 GB per task). A re-simulation follows exactly the path of the first one up to the old limit and then goes on, so it gives the tree that a simulation without a limit gives. By default a fixed random sample of 500 draws per model is re-simulated, to measure the share of the trees of the window that is missing in the corner of the prior (b_i or b above 15, lambda below 0.003 per crown age); with <code>RERUN_N=all</code> all of them, and the trees of the window that they give are stored with their summary statistics, ready to be added to the training data. The summary (<code>run_v2/rerun/rerun_summary.txt</code>) gives the outcomes, the missing share with exact 95% intervals, and time and memory per draw. Checked in the sandbox: with the old limit the re-simulations stop where the first simulations did.</li>
+<li>The package code is unchanged (the simulator of PBD 1.8.1, installed on Habrok for the run, gives the same re-simulations).</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.3" id="pbd-183">PBD 1.8.3<a class="anchor" aria-label="anchor" href="#pbd-183"></a></h2>
+<ul><li>
+<strong>The vignette <code>PBD_NN</code> now shows version 2 of the networks</strong> (20 million training trees per model, 10 to 1,000 tips, the wider prior). All its results were made again with the version 2 models (<code>inst/extdata/PBD_vignette_results.rds</code>, by <code>inst/extdata/PBD_vignette_precompute.R</code>, which now reads <code>PBD_NN_&lt;type&gt;_v2.rds</code> and <code>models/training/results_v2</code>): the example trees, the profile likelihoods (unchanged: they do not depend on the network), the posterior of the likelihood with the prior of version 2, the 100 trees with the rates of tree 1, and the validation and the comparison with maximum likelihood on 2,000 trees with rates from the prior (now also with trees of 501 to 1,000 tips). The text explains the new warning for the corner of the prior with missing training trees. When a model is installed on the computer that builds the vignette, only the version 2 files are used.</li>
+<li>The documentation of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code> and <code><a href="../reference/pbd_nn_download_model.html">pbd_nn_download_model()</a></code> says that the vignette shows version 2 and that version 1 remains available to repeat analyses made with it.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="1.8.2" id="pbd-182">PBD 1.8.2<a class="anchor" aria-label="anchor" href="#pbd-182"></a></h2>
 <p><strong>Version 2 of the trained networks of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code> is published</strong>, and becomes the default of <code><a href="../reference/pbd_nn_download_model.html">pbd_nn_download_model()</a></code>.</p>
@@ -133,7 +165,7 @@
 <li>
 <strong>New methods</strong> <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> (the posterior of every rate against the prior, or a pairs plot of the draws) and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> for the result of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code>; the header of <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> is shorter.</li>
 <li>
-<strong>New vignette <code>PBD_NN</code></strong> (<code><a href="../articles/PBD_NN.html">vignette("PBD_NN", package = "PBD")</a></code>). How to use the networks: download and models, the arguments of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code>, the summary, the posterior draws and quantities derived from them, the dependence between the rates, how much the tree told compared with the prior, the checks and warnings, units of time and <code>crown_age</code>, and several trees (e.g. a posterior sample of dated trees). A comparison with maximum likelihood for equal initiation rates: on one tree the maximum likelihood estimate, profile likelihoods (which show a ridge along which <code>b</code> and <code>mu_i</code> increase and <code>lambda</code> decreases at an almost constant likelihood, while the mean duration of speciation stays determined), the posterior computed from the likelihood with the prior of the network by Markov chain Monte Carlo (it agrees closely with the posterior of the network), and the network’s medians as starting values of <code><a href="../reference/pbd_ML.html">pbd_ML()</a></code>; on 100 trees with the same rates the estimates of both methods, the coverage of the network’s intervals and the posterior of the likelihood on 20 of them; on 2,000 trees with rates from the prior the validation of the networks and the errors of both methods by number of tips. Then the full model on a tree with different initiation rates, and advice for your own data. Results that need the trained models or take long are stored in <code>inst/extdata/PBD_vignette_results.rds</code>, made by <code>inst/extdata/PBD_vignette_precompute.R</code> (about an hour on two cores); the vignette runs the networks itself when the models are installed. The per-tree tables of the comparison with maximum likelihood of the training run (<code>ml_vs_nn_equal_b.csv</code>, <code>full_network_on_equal_b_trees.csv</code>) were added to <code>models/training/results_v1/</code>.</li>
+<strong>New vignette <code>PBD_NN</code></strong> (<code>vignette("PBD_NN", package = "PBD")</code>). How to use the networks: download and models, the arguments of <code><a href="../reference/PBD_NN.html">PBD_NN()</a></code>, the summary, the posterior draws and quantities derived from them, the dependence between the rates, how much the tree told compared with the prior, the checks and warnings, units of time and <code>crown_age</code>, and several trees (e.g. a posterior sample of dated trees). A comparison with maximum likelihood for equal initiation rates: on one tree the maximum likelihood estimate, profile likelihoods (which show a ridge along which <code>b</code> and <code>mu_i</code> increase and <code>lambda</code> decreases at an almost constant likelihood, while the mean duration of speciation stays determined), the posterior computed from the likelihood with the prior of the network by Markov chain Monte Carlo (it agrees closely with the posterior of the network), and the network’s medians as starting values of <code><a href="../reference/pbd_ML.html">pbd_ML()</a></code>; on 100 trees with the same rates the estimates of both methods, the coverage of the network’s intervals and the posterior of the likelihood on 20 of them; on 2,000 trees with rates from the prior the validation of the networks and the errors of both methods by number of tips. Then the full model on a tree with different initiation rates, and advice for your own data. Results that need the trained models or take long are stored in <code>inst/extdata/PBD_vignette_results.rds</code>, made by <code>inst/extdata/PBD_vignette_precompute.R</code> (about an hour on two cores); the vignette runs the networks itself when the models are installed. The per-tree tables of the comparison with maximum likelihood of the training run (<code>ml_vs_nn_equal_b.csv</code>, <code>full_network_on_equal_b_trees.csv</code>) were added to <code>models/training/results_v1/</code>.</li>
 <li>
 <strong>The training scripts moved</strong> from <code>training/</code> to <code>models/training/</code> (as in BDR). They are the scripts that were run, except that <code>install_PBD.sh</code> now looks for the package two folders up. <code>models/training/README.md</code> describes the run (steps, measured times, seeds, software) and <code>models/training/results_v1/</code> holds its report (validation of both networks on 20,000 held-out trees per model, comparison with maximum likelihood on 3,000 trees) and logs; <code>models/training/MD5SUMS</code> lists the checksums of the files.</li>
 <li>

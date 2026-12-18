@@ -22,27 +22,17 @@ This function provides also the conversion to the approximation as output."><!--
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.7</span>
       </span>
     </div>
 
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav"><li>
+  <a href="../articles/PBD.html">Get started</a>
+</li>
+<li>
   <a href="../reference/index.html">Reference</a>
 </li>
-<li class="dropdown">
-  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-    Articles
-
-    <span class="caret"></span>
-  </a>
-  <ul class="dropdown-menu" role="menu"><li>
-      <a href="../articles/PBD_ML_demo.html">pbd_ML demo</a>
-    </li>
-    <li>
-      <a href="../articles/PBD_NN.html">PBD_NN: estimating the rates of the protracted birth-death model with a neural network</a>
-    </li>
-  </ul></li>
 <li>
   <a href="../news/index.html">Changelog</a>
 </li>
@@ -96,7 +86,12 @@ This function provides also the conversion to the approximation as output.</p>
 the speciation-initiation rate of good species <br><code>pars[2]</code>
 corresponds to la_1, the speciation-completion rate <br><code>pars[3]</code>
 corresponds to b_2, the speciation-initiation rate of incipient species <br><code>pars[4]</code> corresponds to mu_1, the extinction rate of good species <br><code>pars[5]</code> corresponds to mu_2, the extinction rate of incipient species
-<br></p></dd>
+<br><br><code>pars[2] = Inf</code> gives the model without protractedness: an
+incipient species completes speciation at the moment it is initiated, so
+the process is the constant-rate birth-death process with speciation rate
+b_1 and extinction rate mu_1 (b_2 and mu_2 play no role). Every lineage
+is then a species of its own, and the trees of the result have no
+incipient parts.</p></dd>
 
 
 <dt id="arg-age">age<a class="anchor" aria-label="anchor" href="#arg-age"></a></dt>
@@ -119,8 +114,9 @@ aborted and removed.</p></dd>
 
 
 <dt id="arg-add-shortest-and-longest">add_shortest_and_longest<a class="anchor" aria-label="anchor" href="#arg-add-shortest-and-longest"></a></dt>
-<dd><p>Gives the output of the new samplemethods
-'shortest' and 'longest'.</p></dd>
+<dd><p>If <code>TRUE</code>, also return the sampled
+trees <code>stree_shortest</code> and <code>stree_longest</code> and their lineage
+tables <code>sL_shortest</code> and <code>sL_longest</code>. Default is <code>FALSE</code>.</p></dd>
 
 
 <dt id="arg-plot-style">plot_style<a class="anchor" aria-label="anchor" href="#arg-plot-style"></a></dt>
@@ -156,9 +152,29 @@ with incipient and good flags and including extinct species <br><code>igtree.ext
 flags without extinct species (both of class <code>c("pbd_tree", "simmap",
 "phylo")</code>: <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws them with <code><a href="pbd_plot_tree.html">pbd_plot_tree</a></code>) <br><code>recontree</code> is the reconstructed tree
 in phylo format, reconstructed using the approximation in Lambert et al.
-2014 <br><code>reconL</code> is the matrix corresponding to <code>recontree</code> <br><code>L0</code> is a matrix where the crown age is at 0; for internal use only <br></p></dd>
+2014 <br><code>reconL</code> is the matrix corresponding to <code>recontree</code> <br><code>L0</code> is a matrix where the crown age is at 0; for internal use only <br>
+When <code>add_shortest_and_longest = TRUE</code>, <code>stree_shortest</code> and
+<code>stree_longest</code> are <code>phylo</code> trees with one representative per
+extant species. <code>sL_shortest</code> and <code>sL_longest</code> are their
+corresponding lineage tables, in the same format as <code>sL_random</code>. A
+lineage is a selected representative if its extinction time (column 5)
+is <code>-1</code>.</p></dd>
 
 </dl></div>
+    <div id="details">
+    <h2>Details</h2>
+    <p>For <code>shortest</code> and <code>longest</code>, each extant lineage is
+scored by the distance along the tree to its nearest extant lineage of a
+different species, before choosing representatives. The <code>shortest</code>
+rule selects the lineage with the smallest such distance within each
+species, and <code>longest</code> selects the lineage with the largest. Only
+lineages alive at the end of the simulation enter the comparison.
+Ties are resolved by choosing the lowest lineage ID (column 1 of
+<code>L</code>). Both rules choose
+that same representative if only one species survives. The choices are
+made separately for each species and do not optimize the total branch
+length of the resulting tree.</p>
+    </div>
     <div id="see-also">
     <h2>See also</h2>
     <div class="dont-index"><p><code><a href="pbd_sim_cpp.html">pbd_sim_cpp</a></code></p></div>

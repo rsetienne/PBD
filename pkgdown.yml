@@ -2,6 +2,5 @@ pandoc: 3.8.3
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  PBD_ML_demo: PBD_ML_demo.html
-  PBD_NN: PBD_NN.html
-last_built: 2026-12-16T22:08Z
+  PBD: PBD.html
+last_built: 2026-12-18T13:23Z
