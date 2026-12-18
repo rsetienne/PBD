@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">PBD</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.7</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.8.8</span>
       </span>
     </div>
 
@@ -50,6 +50,22 @@
       <small>Source: <a href="https://github.com/rsetienne/PBD/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="page-header" data-toc-text="1.8.8" id="pbd-188">PBD 1.8.8<a class="anchor" aria-label="anchor" href="#pbd-188"></a></h2>
+<ul><li>
+<strong>The likelihood-ratio test <code><a href="../reference/pbd_LR.html">pbd_LR()</a></code></strong> counts ties in the Monte Carlo p-value and uses a nonnegative likelihood ratio for the observed tree as well as for the simulated trees. The constant-rate fits and simulations use an infinite speciation-completion rate.</li>
+<li>
+<strong>Tip-count conditioning in <code><a href="../reference/pbd_bootstrap.html">pbd_bootstrap()</a></code> and <code><a href="../reference/pbd_LR.html">pbd_LR()</a></code></strong>: with <code>cond = 2</code> and both bounds set to zero, each simulated tree has the observed total tip count, including missing species. With explicit bounds, the count is drawn from its distribution within those bounds.</li>
+<li>
+<strong>Count probabilities in <code><a href="../reference/pbd_loglik.html">pbd_loglik()</a></code></strong> are calculated on the log scale. Conditioning on a lower bound with no upper bound now uses the negative-binomial upper tail, including for bounds above 10,000 species.</li>
+<li>
+<strong><code><a href="../reference/pbd_sim.html">pbd_sim()</a></code> stops with a clear error</strong> when crown conditioning is impossible because the completion rate is zero, or when it exhausts <code>maxtries</code> attempts for a starting lineage (default: 100,000). The <code>shortest</code> and <code>longest</code> sampling methods now score each candidate by its distance to the nearest living lineage of another species. The help page describes the two rules, their outputs and how ties are resolved (<a href="https://github.com/rsetienne/PBD/issues/17" class="external-link">#17</a>).</li>
+<li>
+<strong><code><a href="../reference/pbd_ML.html">pbd_ML()</a></code> gives a specific diagnostic</strong> for inconsistent parameter IDs or values, including an explicit incipient extinction rate when <code>exteq = 1</code>. The failed fit still returns <code>conv = -1</code> (<a href="https://github.com/rsetienne/PBD/issues/26" class="external-link">#26</a>).</li>
+<li>
+<code><a href="../reference/pbd_durspec_quantile.html">pbd_durspec_quantile()</a></code> retains positive quantiles for fast but finite completion rates and returns <code>Inf</code> for <code>p = 1</code> in that case. <code><a href="../reference/pbd_numspec_vec2.html">pbd_numspec_vec2()</a></code> accepts a one-element initial vector and returns an empty vector for the orphaned states and a finite total under finite rates.</li>
+<li>R assignments use <code>&lt;-</code>. Tests for the review fixes (<code>test-review-fixes.R</code>).</li>
+</ul></div>
     <div class="section level2">
 <h2 class="page-header" data-toc-text="1.8.7" id="pbd-187">PBD 1.8.7<a class="anchor" aria-label="anchor" href="#pbd-187"></a></h2>
 <ul><li>
