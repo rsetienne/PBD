@@ -14,13 +14,7 @@
 #' corresponds to b_2, the speciation-initiation rate of incipient species \cr
 #' \code{pars[4]} corresponds to mu_1, the extinction rate of good species \cr
 #' \code{pars[5]} corresponds to mu_2, the extinction rate of incipient species
-#' \cr \cr
-#' \code{pars[2] = Inf} gives the model without protractedness: an
-#' incipient species completes speciation at the moment it is initiated, so
-#' the process is the constant-rate birth-death process with speciation rate
-#' b_1 and extinction rate mu_1 (b_2 and mu_2 play no role). Every lineage
-#' is then a species of its own, and the trees of the result have no
-#' incipient parts.
+#' \cr
 #' @param age Sets the age for the simulation
 #' @param soc Sets whether this age is the stem (1) or crown (2) age
 #' @param plotit Sets whether the various trees produced by the function should
@@ -32,8 +26,20 @@
 #' @param limitsize Sets a maximum to the number of incipient + good species
 #' that are created during the simulation; if exceeded, the simulation is
 #' aborted and removed.
-#' @param add_shortest_and_longest Gives the output of the new samplemethods
-#' 'shortest' and 'longest'.
+#' @param add_shortest_and_longest If \code{TRUE}, also return the sampled
+#'   trees \code{stree_shortest} and \code{stree_longest} and their lineage
+#'   tables \code{sL_shortest} and \code{sL_longest}. Default is \code{FALSE}.
+#' @details For \code{shortest} and \code{longest}, each extant lineage is
+#' scored by the distance along the tree to its nearest extant lineage of a
+#' different species, before choosing representatives. The \code{shortest}
+#' rule selects the lineage with the smallest such distance within each
+#' species, and \code{longest} selects the lineage with the largest. Only
+#' lineages alive at the end of the simulation enter the comparison.
+#' Ties are resolved by choosing the lowest lineage ID (column 1 of
+#' \code{L}). Both rules choose
+#' that same representative if only one species survives. The choices are
+#' made separately for each species and do not optimize the total branch
+#' length of the resulting tree.
 #' @return \item{out}{ A list with the following elements: \cr \cr \code{tree}
 #' is the tree of extant species in phylo format \cr \code{stree_random} is a
 #' tree with one random sample per species in phylo format \cr
@@ -59,6 +65,12 @@
 #' in phylo format, reconstructed using the approximation in Lambert et al.
 #' 2014 \cr \code{reconL} is the matrix corresponding to \code{recontree} \cr
 #' \code{L0} is a matrix where the crown age is at 0; for internal use only \cr
+#' When \code{add_shortest_and_longest = TRUE}, \code{stree_shortest} and
+#' \code{stree_longest} are \code{phylo} trees with one representative per
+#' extant species. \code{sL_shortest} and \code{sL_longest} are their
+#' corresponding lineage tables, in the same format as \code{sL_random}. A
+#' lineage is a selected representative if its extinction time (column 5)
+#' is \code{-1}.
 #' }
 #' @author Rampal S. Etienne
 #' @seealso \code{\link{pbd_sim_cpp}}
@@ -75,23 +87,11 @@ pbd_sim <- function(pars,
                    plot_style = c("black-gray", "solid-dashed", "black-red"))
 {
 plot_style <- match.arg(plot_style)
-if(length(pars) < 5 || any(is.na(pars[1:5])) || any(pars[1:5] < 0))
-{
-   stop("pars must hold 5 rates >= 0: b_1, la_1, b_2, mu_1, mu_2")
-}
-if(any(is.infinite(pars[c(1,3,4,5)])))
-{
-   stop("only the speciation-completion rate pars[2] can be Inf")
-}
 la1 <- pars[1]
 la2 <- pars[2]
 la3 <- pars[3]
 mu1 <- pars[4]
 mu2 <- pars[5]
-# la2 = Inf: no protractedness. An incipient species completes speciation at once (at its initiation), so there are
-# never incipient species: a good species gives rise to a new good species at rate la1 and goes extinct at rate mu1.
-instant <- is.infinite(la2)
-event_rates <- function(Ng, Ni) c(la1*Ng, mu1*Ng, if(instant) 0 else la2*Ni, la3*Ni, mu2*Ni)
 
 i <- 1
 while(i <= soc)
@@ -114,20 +114,11 @@ while(i <= soc)
       sg <- NULL
       si <- -id
       L <- t(as.matrix(c(id,1,t,-1,-1,1)))
-      if(instant)
-      {
-         # the second crown lineage completes speciation at once: a new species
-         Sid <- Sid + 1
-         L[1,4] <- t
-         L[1,6] <- Sid
-         sg <- id
-         si <- NULL
-      }
    }
 
    Ng <- length(sg)
    Ni <- length(si)
-   rates <- event_rates(Ng,Ni)
+   rates <- c(la1*Ng,mu1*Ng,la2*Ni,la3*Ni,mu2*Ni)
    if(sum(rates) != 0) {
      t <- t + stats::rexp(n = 1, rate = sum(rates))
    } else {
@@ -141,18 +132,9 @@ while(i <= soc)
       {
           parent <- as.numeric(DDD::sample2(sg,1))
           id <- id + 1
-          if(instant)
-          {
-             # the new incipient species completes speciation at once
-             Sid <- Sid + 1
-             L <- rbind(L,c(id,parent,t,t,-1,Sid))
-             sg <- c(sg,id)
-             Ng <- Ng + 1
-          } else {
-             L <- rbind(L,c(id,parent,t,-1,-1,L[abs(parent) - id1,6]))
-             si <- c(si,-id)
-             Ni <- Ni + 1
-          }
+          L <- rbind(L,c(id,parent,t,-1,-1,L[abs(parent) - id1,6]))
+          si <- c(si,-id)
+          Ni <- Ni + 1
       }
       if(event == 2)
       {
@@ -198,7 +180,7 @@ while(i <= soc)
         sg <- NULL
         si <- NULL
       }
-      rates <- event_rates(Ng,Ni)
+      rates <- c(la1*Ng,mu1*Ng,la2*Ni,la3*Ni,mu2*Ni)
       if(sum(rates) != 0) {
         t <- t + stats::rexp(n = 1, rate = sum(rates))
       } else {
@@ -252,12 +234,6 @@ stree_oldest <- ape::as.phylo(ape::read.tree(text = detphy(sL_oldest, age)))
 # Sampling the youngest
 sL_youngest <- sampletree(absL, age, samplemethod = "youngest")
 stree_youngest <- ape::as.phylo(ape::read.tree(text = detphy(sL_youngest, age)))
-# Sampling the shortest
-sL_shortest <- sampletree(absL, age, samplemethod = "shortest")
-stree_shortest <- ape::as.phylo(ape::read.tree(text = detphy(sL_shortest, age)))
-# Sampling the longest
-sL_longest <- sampletree(absL, age, samplemethod = "longest")
-stree_longest <- ape::as.phylo(ape::read.tree(text = detphy(sL_longest, age)))
 
 sL_random[, 3:5][which(sL_random[, 3:5] == -1)] <- age + 1
 sL_random[, 3:5] <- age - sL_random[, 3:5]
@@ -268,12 +244,6 @@ sL_oldest <- sL_oldest[order(sL_oldest[, 1]), , drop = FALSE]
 sL_youngest[, 3:5][which(sL_youngest[, 3:5] == -1)] <- age + 1
 sL_youngest[, 3:5] <- age - sL_youngest[, 3:5]
 sL_youngest <- sL_youngest[order(sL_youngest[, 1]), , drop = FALSE]
-sL_shortest[, 3:5][which(sL_shortest[, 3:5] == -1)] <- age + 1
-sL_shortest[, 3:5] <- age - sL_shortest[, 3:5]
-sL_shortest <- sL_shortest[order(sL_shortest[, 1]), , drop = FALSE]
-sL_longest[, 3:5][which(sL_longest[, 3:5] == -1)] <- age + 1
-sL_longest[, 3:5] <- age - sL_longest[, 3:5]
-sL_longest <- sL_longest[order(sL_longest[, 1]), , drop = FALSE]
 
 #sL = sampletree(absL,age)
 #stree = as.phylo(read.tree(text = detphy(sL,age)))
@@ -308,7 +278,18 @@ if(plotit == TRUE)
 
 Ltreeslist <- list(tree = tree,stree_random = stree_random,stree_oldest = stree_oldest,stree_youngest = stree_youngest,L = L,sL_random = sL_random,sL_oldest = sL_oldest,sL_youngest = sL_youngest,igtree.extinct = igtree.extinct,igtree.extant = igtree.extant,recontree = recontree,reconL = reconL,L0 = L0)
 if (add_shortest_and_longest == TRUE) {
-  Ltreeslist <- list(tree = tree,stree_random = stree_random,stree_oldest = stree_oldest,stree_youngest = stree_youngest,L = L,sL_random = sL_random,sL_oldest = sL_oldest,sL_youngest = sL_youngest,igtree.extinct = igtree.extinct,igtree.extant = igtree.extant,recontree = recontree,reconL = reconL,L0 = L0, stree_shortest = stree_shortest, stree_longest = stree_longest, sL_shortest = sL_shortest, sL_longest = sL_longest)
+  sampled_trees <- list()
+  sampled_tables <- list()
+  for (method in c("shortest", "longest")) {
+    sampled <- sampletree(absL, age, samplemethod = method)
+    sampled_trees[[paste0("stree_", method)]] <- ape::as.phylo(
+      ape::read.tree(text = detphy(sampled, age))
+    )
+    times <- sampled[, 3:5, drop = FALSE]
+    sampled[, 3:5] <- ifelse(times == -1, -1, age - times)
+    sampled_tables[[paste0("sL_", method)]] <- sampled[order(sampled[, 1]), , drop = FALSE]
+  }
+  Ltreeslist <- c(Ltreeslist, sampled_trees, sampled_tables)
 }
 return(Ltreeslist)
 }

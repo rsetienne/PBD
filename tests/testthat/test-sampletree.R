@@ -111,6 +111,35 @@ test_that("sample longest", {
 
 })
 
+test_that("shortest and longest use only extant sister lineages", {
+  # A1 (1) is the founder. Its incipient daughter A2 (2) gives rise to
+  # extant species B (3). A1's later daughter C (4) goes extinct.
+  L <- rbind(
+    c(1, 0, -1e-10, 0, -1, 1),
+    c(2, 1, 1, -1, -1, 1),
+    c(3, -2, 2, 2.5, -1, 2),
+    c(4, 1, 3, 3.5, 4, 3)
+  )
+  representatives <- function(L, method) {
+    sampled <- PBD:::sampletree(L, age = 5, samplemethod = method)
+    sort(sampled[sampled[, 5] == -1, 1])
+  }
+  expect_equal(representatives(L, "shortest"), c(2, 3))
+  expect_equal(representatives(L, "longest"), c(1, 3))
+
+  # B still has an extant representative through a daughter after its
+  # original lineage dies. The split with A2 must still count.
+  L[3, 5] <- 4
+  L <- rbind(L, c(5, 3, 3.7, -1, -1, 2))
+  expect_equal(representatives(L, "shortest"), c(2, 5))
+  expect_equal(representatives(L, "longest"), c(1, 5))
+
+  # With only species A left, both rules pick the lowest living lineage ID.
+  L[5, 5] <- 4.5
+  expect_equal(representatives(L, "shortest"), 1)
+  expect_equal(representatives(L, "longest"), 1)
+})
+
 test_that("abuse", {
 
   # For students
