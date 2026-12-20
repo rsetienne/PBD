@@ -239,14 +239,16 @@ pbd_nn_durspec_mean <- function(la3, la2, mu2) {
 
 # The corner of the prior in which training trees are missing because their simulation was given up (emergency brake on the number of living
 # lineages of pbd_sim_fast), per crown age, or NULL. Version 2 (max_lineages 3e7, window 10-1000): b_i (or b) > 15 and lambda < 0.003 hold 99% of
-# the draws given up (71,270 of 100.7 million draws, full; 75,692 of 122.2 million, equal_b) and about 95,000 of the 20 million training trees; with
-# 25 to 85% of the draws given up ending in the window (re-simulations with a limit of 50 million), 15 to 40% of the trees of the corner are missing
-# (models/training/results_v2/emergency_brake_draws.csv).
+# the draws given up (71,270 of 100.7 million draws, full; 75,692 of 122.2 million, equal_b) and about 105,000 of the 20 million training trees.
+# Re-simulating 500 of them per model with a limit of 200 million lineages: 14 to 18% end in the window, 16 to 18% pass 200 million again, so
+# about 10 to 20% of the trees of the corner are missing, nearly all with lambda below 0.001 (none of the 142 re-simulated above). On the missing trees the networks
+# overestimate lambda (median factor 2.4; 90% intervals contain the truth for 33 to 38% of them) and underestimate b_i (or b) by about 10%; the
+# mean duration of speciation stays reliable (models/training/results_v2: emergency_brake_draws.csv, rerun_summary.txt, network_check.txt).
 pbd_nn_incomplete_region <- function(model) {
   i <- model$info
   if (is.null(i$max_lineages) || !isTRUE(all.equal(as.numeric(i$max_lineages), 3e7)) ||
       !identical(as.integer(model$window), c(10L, 1000L))) return(NULL)
-  list(b = if (identical(model$type, "full")) "b_i" else "b", b_min = 15, lambda_max = 3e-3, missing = "15 to 40%", brake = 3e7)
+  list(b = if (identical(model$type, "full")) "b_i" else "b", b_min = 15, lambda_max = 3e-3, missing = "10 to 20%", brake = 3e7)
 }
 pbd_nn_share_incomplete <- function(draws, reg) mean(draws[, reg$b] > reg$b_min & draws[, "lambda"] < reg$lambda_max)
 pbd_nn_incomplete_warn <- 0.05
@@ -275,9 +277,14 @@ pbd_nn_incomplete_warn <- 0.05
 #' For the models of version 2, training trees are missing in one corner of the prior: where the initiation rate
 #' (b_i, or b) is above 15 and the completion rate below 0.003 per crown age, the number of incipient lineages
 #' explodes while few species complete, and draws whose simulation reached 30 million living lineages were given
-#' up; an estimated 15 to 40\% of the training trees of that corner are missing, so that the posterior may give
-#' that corner too little weight. \code{share_incomplete} is the share of the posterior draws in that corner, and a warning is given if it
-#' is above 5\%.
+#' up. Re-simulating 500 of these draws per model with a limit of 200 million lineages showed that about 10 to 20\% of the
+#' trees of that corner with 10 to 1,000 tips are missing from the training data, nearly all with a completion rate below
+#' 0.001 per crown age (none of the 142 re-simulated draws above 0.001 gave such a tree). On the missing trees the network overestimates the completion
+#' rate by a factor of about 2.4 (median), with 90\% intervals that contain the true value for only about a third of
+#' them, and underestimates the initiation rate by about 10\%; the mean duration of speciation (\code{durspec_mean})
+#' remains reliable. Per unit of time the corner is a completion rate below 0.003 divided by the crown age: for a clade
+#' of 10 million years, below 0.0003 per million years. \code{share_incomplete} is the share of the posterior draws in
+#' that corner, and a warning is given if it is above 5\%.
 #'
 #' @param phy An ultrametric, binary tree (class \code{phylo}, or a Newick string) with all extant species of the
 #'   clade.
@@ -349,9 +356,11 @@ PBD_NN <- function(phy, type = c("full", "equal_b"), crown_age = NULL, model = N
   reg <- pbd_nn_incomplete_region(model)
   share_incomplete <- if (is.null(reg)) NA_real_ else pbd_nn_share_incomplete(dr, reg)
   if (check && !is.null(reg) && share_incomplete > pbd_nn_incomplete_warn) {
-    warn <- c(warn, sprintf(paste0("%.0f%% of the posterior draws have %s above %g and lambda below %g per crown age, where %s of the training trees are missing ",
-                                   "(their simulation was given up at %g living lineages): the network has seen too few trees there and may give that corner too little weight"),
-                            100 * share_incomplete, reg$b, reg$b_min, reg$lambda_max, reg$missing, reg$brake))
+    warn <- c(warn, sprintf(paste0("%.0f%% of the posterior draws have %s above %g and lambda below %g per crown age, where about %s of the training trees are missing ",
+                                   "(their simulation was given up at %g living lineages; nearly all have lambda below 0.001): for such trees the network tends to ",
+                                   "overestimate lambda (by a factor of about 2 to 3, with too narrow intervals) and to underestimate %s slightly (by about 10%%); ",
+                                   "the mean duration of speciation (durspec_mean) remains reliable"),
+                            100 * share_incomplete, reg$b, reg$b_min, reg$lambda_max, reg$missing, reg$brake, reg$b))
   }
   pn <- model$par
   per_time <- dr / crown_age

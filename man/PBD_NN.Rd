@@ -78,9 +78,14 @@ above 1\%.
 For the models of version 2, training trees are missing in one corner of the prior: where the initiation rate
 (b_i, or b) is above 15 and the completion rate below 0.003 per crown age, the number of incipient lineages
 explodes while few species complete, and draws whose simulation reached 30 million living lineages were given
-up; an estimated 15 to 40\% of the training trees of that corner are missing, so that the posterior may give
-that corner too little weight. \code{share_incomplete} is the share of the posterior draws in that corner, and a warning is given if it
-is above 5\%.
+up. Re-simulating 500 of these draws per model with a limit of 200 million lineages showed that about 10 to 20\% of the
+trees of that corner with 10 to 1,000 tips are missing from the training data, nearly all with a completion rate below
+0.001 per crown age (none of the 142 re-simulated draws above 0.001 gave such a tree). On the missing trees the network overestimates the completion
+rate by a factor of about 2.4 (median), with 90\% intervals that contain the true value for only about a third of
+them, and underestimates the initiation rate by about 10\%; the mean duration of speciation (\code{durspec_mean})
+remains reliable. Per unit of time the corner is a completion rate below 0.003 divided by the crown age: for a clade
+of 10 million years, below 0.0003 per million years. \code{share_incomplete} is the share of the posterior draws in
+that corner, and a warning is given if it is above 5\%.
 
 The trained models (about 5 MB each) are not part of the package. Download a model once with
   \code{\link{pbd_nn_download_model}}; \code{PBD_NN} never downloads by itself. Version 2 of the published models was

@@ -1,0 +1,57 @@
+The networks on the trees that were missing from the training data (2026-12-20 09:13)
+
+bias and MAE: of the log10 posterior median; cover90: share of the 90% intervals that contain the true value; mean_rank: of the true value
+among the posterior draws (0.5 if unbiased); width90: of the 90% interval (log10). Rates per crown age; durspec: mean duration of speciation.
+
+== full: 71 missing trees (tips: median 493; true log10 lambda: median -3.97, -5.27 to -3.36), 93 check trees in the corner (tips: median 223; log10 lambda: median -3.00)
+the warning of PBD_NN() (more than 5% of the posterior in the corner) is given for 70 of the 71 missing trees (share of the posterior in the corner: median 0.98)
+lambda of the missing trees is overestimated by a factor: median 2.39 (90% of the trees: 1.18 to 13.11)
+ model                      trees     n     quantity      bias     MAE cover90 mean_rank width90
+  full                    missing    71          b_g -8.59e-02 0.45913   0.944    0.5857  2.1061
+  full                    missing    71          b_i -4.54e-02 0.04603   0.789    0.8316  0.1081
+  full                    missing    71       lambda  4.41e-01 0.44198   0.380    0.0895  0.7686
+  full                    missing    71         mu_g -2.22e-02 0.73195   0.845    0.5065  2.6701
+  full                    missing    71         mu_i -1.49e-01 0.45317   0.944    0.5687  2.2278
+  full                    missing    71      durspec  7.12e-05 0.00439   0.944    0.4904  0.0260
+  full                    missing    71 b_i_over_b_g  4.28e-02 0.45853   0.944    0.4342  2.1110
+  full               check_corner    93          b_g  5.22e-02 0.51279   0.925    0.5155  2.0094
+  full               check_corner    93          b_i -7.08e-02 0.07550   0.688    0.7203  0.1661
+  full               check_corner    93       lambda  3.16e-01 0.36196   0.785    0.2825  0.8846
+  full               check_corner    93         mu_g  9.74e-02 0.61778   0.914    0.4654  2.5483
+  full               check_corner    93         mu_i -3.26e-01 0.73912   0.742    0.6278  2.2863
+  full               check_corner    93      durspec -1.38e-03 0.00627   0.968    0.5314  0.0589
+  full               check_corner    93 b_i_over_b_g -1.16e-01 0.52283   0.892    0.5105  2.0377
+  full                  check_all 20000          b_g  1.58e-02 0.32622   0.907    0.4992  1.3690
+  full                  check_all 20000          b_i  5.40e-02 0.25183   0.903    0.5047  1.0685
+  full                  check_all 20000       lambda -1.82e-02 0.28823   0.897    0.5038  1.2048
+  full                  check_all 20000         mu_g  1.32e-03 0.57140   0.901    0.5028  2.3455
+  full                  check_all 20000         mu_i -1.14e-03 0.57825   0.899    0.5033  2.3426
+  full                  check_all 20000      durspec  2.51e-02 0.15791   0.910    0.4973  0.7014
+  full                  check_all 20000 b_i_over_b_g  1.01e-02 0.50225   0.906    0.5023  2.0932
+  full check, same rates and tips  1560          b_i -4.22e-03      NA   0.857        NA      NA
+  full check, same rates and tips  1560       lambda  3.66e-01      NA   0.739        NA      NA
+  full check, same rates and tips  1560      durspec -2.08e-03      NA   0.983        NA      NA
+
+== equal_b: 89 missing trees (tips: median 471; true log10 lambda: median -3.85, -5.09 to -3.19), 97 check trees in the corner (tips: median 336; log10 lambda: median -2.99)
+the warning of PBD_NN() (more than 5% of the posterior in the corner) is given for 89 of the 89 missing trees (share of the posterior in the corner: median 0.98)
+lambda of the missing trees is overestimated by a factor: median 2.44 (90% of the trees: 1.17 to 6.65)
+   model                      trees     n quantity      bias     MAE cover90 mean_rank width90
+ equal_b                    missing    89        b -4.84e-02 0.04852   0.730    0.8753  0.0917
+ equal_b                    missing    89   lambda  4.18e-01 0.42622   0.326    0.0639  0.6483
+ equal_b                    missing    89     mu_g -1.06e-01 0.63881   0.910    0.5251  2.6654
+ equal_b                    missing    89     mu_i -1.21e-01 0.59207   0.876    0.5614  2.2393
+ equal_b                    missing    89  durspec -5.33e-04 0.00478   0.933    0.5748  0.0212
+ equal_b               check_corner    97        b -8.27e-02 0.08677   0.701    0.7498  0.1499
+ equal_b               check_corner    97   lambda  2.98e-01 0.34307   0.784    0.2912  0.8585
+ equal_b               check_corner    97     mu_g -2.17e-02 0.62669   0.897    0.5004  2.5891
+ equal_b               check_corner    97     mu_i -5.44e-01 0.74898   0.773    0.7159  2.2753
+ equal_b               check_corner    97  durspec  1.83e-05 0.00699   0.938    0.5118  0.0370
+ equal_b                  check_all 20000        b -5.46e-03 0.08834   0.896    0.5008  0.3661
+ equal_b                  check_all 20000   lambda -1.70e-02 0.27188   0.899    0.5000  1.1326
+ equal_b                  check_all 20000     mu_g -1.60e-03 0.58547   0.898    0.5034  2.3858
+ equal_b                  check_all 20000     mu_i  7.81e-03 0.57508   0.902    0.5009  2.3697
+ equal_b                  check_all 20000  durspec  3.44e-02 0.13231   0.904    0.5011  0.5605
+ equal_b check, same rates and tips  1883        b  4.87e-03      NA   0.883        NA      NA
+ equal_b check, same rates and tips  1883   lambda  2.51e-01      NA   0.797        NA      NA
+ equal_b check, same rates and tips  1883  durspec -3.31e-04      NA   0.913        NA      NA
+

@@ -1,7 +1,7 @@
 68232e1d1a612b831dce53171db82243  .gitattributes
 b3ad0d6e5d12168cc60957f8675bf208  .gitignore
-0af5b48df0a9614292c54f4b04165398  README.md
-77fc3990b6ff29a3f6a6ac7a364edbaa  README_HABROK.md
+0be064adc70d8f3f424b89fc492d9d5a  README.md
+b9dd87f5eb450abce03660b1d5752593  README_HABROK.md
 9934f0ef6d1174ea8d47e7c0b522dfee  cancel_nn.sh
 7a8615b3e44e7683a8c60e3464c7417c  check_PBD.R
 f3a0c5f8a076f0c669b5ec8e3eff3f69  check_environment.sh
@@ -21,6 +21,7 @@ e7492df24f12dc0853f7262080d0c124  nn_rerun.sh
 ff90a1a68ed23ecaece969bc6994dcd8  nn_validate.sh
 7709ee37fd2bfe7a7e8b8f4a9ab9cb1b  prior_def.R
 c995a82d8328243e133100719522104b  report_prod.R
+ae9ed17753f804ac8ab67d069a8842d7  rerun_network_check.R
 30dcb26a9ed6f05ce32a75deccc9b996  rerun_setup.R
 ddb485afdc6ce98e70131dc5329cfe96  rerun_summary.R
 98b6efa0c9168df021f8943dd7aaa58b  rerun_task.R
@@ -51,7 +52,10 @@ ab0bc1d95d5d16d90eb9839f90f7dcb7  results_v2/check_r_vs_torch_equal_b.log
 8344a1fd6200953411206cfc9066346a  results_v2/ml_vs_nn_equal_b_errors.csv
 eea25e0ee6b6d1bbafd13fd0da38065c  results_v2/ml_vs_nn_full.csv
 3ce322fe02eeffde116f9f75b3e60178  results_v2/ml_vs_nn_full.png
+dbc92ad7ea360ce8e308872cf064d36a  results_v2/network_check.csv
+9f1a18820f3f5802b61fd15f8bff54f4  results_v2/network_check.txt
 9bd8b692d259a5229043ae61c1653ec7  results_v2/report.md
+f7335ce54d8c993df668a5553bb350f8  results_v2/rerun_summary.txt
 5c055919966ddf8b97ed95c540d0b643  results_v2/val_equal_b.log
 9b891476d8e0a1f9a804f8544ff13463  results_v2/val_full.log
 b43c198fb83346fd1587bda820ad3ce6  results_v2/validation_equal_b.csv

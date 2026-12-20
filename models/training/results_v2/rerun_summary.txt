@@ -1,0 +1,38 @@
+Re-simulation of the draws given up (2026-12-17 21:13)
+
+== full: 502 of 502 chosen draws done: 500 of the 71268 draws given up at the emergency brake, 2 of the 2 at the time limit (new limit 2e+08 living lineages, 1800 s)
+outcome of the re-simulation of the draws given up at the emergency brake:
+  window: 71 (14.2%)
+  more than MAX_TIPS: 0 (0.0%)
+  too many species: 346 (69.2%)
+  fewer than MIN_TIPS: 1 (0.2%)
+  too many lineages: 82 (16.4%)
+  time limit: 0 (0.0%)
+  no surviving clade: 0 (0.0%)
+the draws given up at the time limit: fewer than MIN_TIPS, fewer than MIN_TIPS
+share of the draws given up that give a tree of the window: at least 14.2% (95% interval 11.3% to 17.6%), at most 30.6% (26.6% to 34.8%) if all draws that are still open (82) would give one
+training trees: 20000000, of which 104039 (0.5%) in the corner (b_i > 15, lambda < 0.003); draws given up at the emergency brake: 71268, of which 70462 in the corner
+in the corner (498 re-simulated draws): a tree of the window from 14.1% to 30.5% of them; missing share of the trees of the window in the corner: 8.7% to 17.1% (95% intervals: 7.0% to 19.1%)
+missing share of all trees of the window: 0.1% to 0.1%
+trees of the window that were found: 71; tips: median 493, range 18 to 998; living lineages at the end: median 7.13e+07, largest 1.89e+08
+time per draw: median 28 s, mean 37 s, largest 157 s; peak memory of a task: up to 10.8 GB; early-rejection bound failures: 0
+re-simulating all 71268 draws given up at the emergency brake would take about 729 core-hours (from the mean time per draw)
+
+== equal_b: 501 of 501 chosen draws done: 500 of the 75691 draws given up at the emergency brake, 1 of the 1 at the time limit (new limit 2e+08 living lineages, 1800 s)
+outcome of the re-simulation of the draws given up at the emergency brake:
+  window: 89 (17.8%)
+  more than MAX_TIPS: 0 (0.0%)
+  too many species: 318 (63.6%)
+  fewer than MIN_TIPS: 2 (0.4%)
+  too many lineages: 91 (18.2%)
+  time limit: 0 (0.0%)
+  no surviving clade: 0 (0.0%)
+the draws given up at the time limit: fewer than MIN_TIPS
+share of the draws given up that give a tree of the window: at least 17.8% (95% interval 14.5% to 21.4%), at most 36.0% (31.8% to 40.4%) if all draws that are still open (91) would give one
+training trees: 20000000, of which 108129 (0.5%) in the corner (b > 15, lambda < 0.003); draws given up at the emergency brake: 75691, of which 75556 in the corner
+in the corner (499 re-simulated draws): a tree of the window from 17.8% to 36.1% of them; missing share of the trees of the window in the corner: 11.1% to 20.1% (95% intervals: 9.2% to 22.0%)
+missing share of all trees of the window: 0.1% to 0.1%
+trees of the window that were found: 89; tips: median 471, range 38 to 981; living lineages at the end: median 5.47e+07, largest 1.94e+08
+time per draw: median 29 s, mean 38 s, largest 218 s; peak memory of a task: up to 11.2 GB; early-rejection bound failures: 0
+re-simulating all 75691 draws given up at the emergency brake would take about 808 core-hours (from the mean time per draw)
+

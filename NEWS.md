@@ -1,3 +1,9 @@
+# PBD 1.8.9
+
+* **The corner of the prior with missing training trees, measured.** 500 of the draws per model that the training of version 2 gave up at 30 million living lineages were simulated again from their seeds with a limit of 200 million (on Habrok, with `submit_rerun.sh`): 14 to 18% of them give a tree of 10 to 1,000 tips, so **about 10 to 20% of the trees of the corner** (initiation rate above 15, completion rate below 0.003 per crown age) **are missing** from the training data (before: an estimated 15 to 40%), nearly all with a completion rate below 0.001 per crown age (none of the 142 re-simulated draws above 0.001 gave such a tree). On the missing trees the networks overestimate `lambda` by a factor of about 2.4 (median), with 90% intervals that contain the true value for only about a third of them, and underestimate `b_i` (or `b`) by about 10%; the mean duration of speciation remains reliable. The networks are not trained again.
+* The warning of `PBD_NN()` for that corner now says this (with the new share of missing trees); the documentation of `PBD_NN()`, the vignette (Sections 5.5 and 5.7), `models/README.md` and `models/training/README.md` (section 1.1) and `README_HABROK.md` (section 8) give the numbers.
+* `models/training/rerun_network_check.R`: the networks on the trees that the re-simulation found, against the check trees of the validation. Its results and the summary of the re-simulation are in `models/training/results_v2` (`network_check.txt`, `network_check.csv`, `rerun_summary.txt`).
+
 # PBD 1.8.8
 
 * **The likelihood-ratio test `pbd_LR()`** counts ties in the Monte Carlo p-value and uses a nonnegative likelihood ratio for the observed tree as well as for the simulated trees. The constant-rate fits and simulations use an infinite speciation-completion rate.

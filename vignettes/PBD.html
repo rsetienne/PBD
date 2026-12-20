@@ -340,7 +340,7 @@ code > span.er { color: #a61717; background-color: #e3d2d2; }
 <h1 class="title toc-ignore">PBD: simulation, maximum likelihood and
 neural-network inference for the protracted birth-death model</h1>
 <h4 class="author">Rampal S. Etienne and Richel Bilderbeek</h4>
-<h4 class="date">Package version 1.8.7</h4>
+<h4 class="date">Package version 1.8.9</h4>
 
 
 <div id="TOC">
@@ -1304,13 +1304,26 @@ draws lie in the one corner of the prior where training trees are
 missing (initiation rate above 15 and completion rate below 0.003 per
 crown age: there the number of incipient lineages explodes, and
 simulations that reached 30 million lineages were given up; the share is
-in <code>fit_eq$share_incomplete</code>), or when your version of
-treestats differs from that of the training. Take such a warning
-seriously: the network has not learnt what to do with such a tree.
-<code>check = FALSE</code> switches all these checks off (and allows
-trees outside the range of 10 to 1,000 tips); the result is then at your
-own risk. For this tree there were no warnings:
-<code>fit_eq$warnings</code> is empty.</p>
+in <code>fit_eq$share_incomplete</code>; more below), or when your
+version of treestats differs from that of the training. Take such a
+warning seriously: the network has not learnt what to do with such a
+tree. <code>check = FALSE</code> switches all these checks off (and
+allows trees outside the range of 10 to 1,000 tips); the result is then
+at your own risk. <strong>The corner of the prior with missing training
+trees.</strong> Simulating a sample of the given-up draws again with a
+limit of 200 million lineages showed that about 10 to 20% of the trees
+of that corner are missing from the training data, nearly all with a
+completion rate below 0.001 per crown age. On such trees the networks
+overestimate <code>lambda</code> by a factor of about 2 to 3, with
+intervals that are too narrow, and underestimate the initiation rate by
+about 10%; the mean duration of speciation remains reliable. Per unit of
+time the corner is a completion rate below 0.003 divided by the crown
+age: for a clade of 10 million years, below 0.0003 per million years.
+The details are in the folder <code>models/training/results_v2</code> of
+the repository (<code>rerun_summary.txt</code>,
+<code>network_check.txt</code>).</p>
+<p>For this tree there were no warnings: <code>fit_eq$warnings</code> is
+empty.</p>
 </div>
 <div id="units-of-time-crown-age-and-several-trees" class="section level3">
 <h3>5.6 Units of time, crown age and several trees</h3>
@@ -1363,8 +1376,10 @@ the branch lengths; see Section 5.6 for <code>crown_age</code>.</li>
 which every species is represented by one random extant member, and all
 species are present. Missing species are not supported.</li>
 <li><strong>Warnings.</strong> Take the warnings of
-<code>PBD_NN()</code> seriously (Section 5.5). The networks were trained
-with treestats 1.71.13.</li>
+<code>PBD_NN()</code> seriously (Section 5.5). If it warns about the
+corner of the prior, report the mean duration of speciation rather than
+<code>lambda</code>, which is then likely too high. The networks were
+trained with treestats 1.71.13.</li>
 <li><strong>Which model.</strong> Use the full model when you do not
 want to assume anything about the two initiation rates, and look at the
 posterior probability that <code>b_i &gt; b_g</code>. If the tree gives

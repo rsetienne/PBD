@@ -144,7 +144,7 @@ Two caveats for the comparison: the trees have one **random** representative per
 | `nn_validate.sh`, `check_r_vs_torch.R`, `validate_prod.R` | step 4: model file, R against PyTorch, validation |
 | `nn_ml.sh`, `ml_task.R` | step 5: maximum likelihood on check trees |
 | `nn_report.sh`, `report_prod.R`, `collect_results.sh` | step 6: report and results tarball |
-| `submit_rerun.sh`, `nn_rerun.sh`, `nn_rerun_summary.sh`, `rerun_setup.R`, `rerun_task.R`, `rerun_summary.R` | after the run: re-simulation of the draws given up (section 8) |
+| `submit_rerun.sh`, `nn_rerun.sh`, `nn_rerun_summary.sh`, `rerun_setup.R`, `rerun_task.R`, `rerun_summary.R`, `rerun_network_check.R` | after the run: re-simulation of the draws given up, and the networks on the trees that were missing (section 8) |
 
 ## 7. What was tested, and what not (2026-11-30, sandbox: R 4.3.3, treestats 1.71.13, PyTorch 2.15 on 2 CPU cores, no Slurm)
 
@@ -170,3 +170,11 @@ cat run_v2/rerun/rerun_summary.txt
 * **Cost**: a draw stops at the first of: the end of the simulation, more than 1,000 species found early, 2e8 lineages (about 1 to 3 minutes and 11 GB), 1,800 s. Expect 20 to 60 core-hours for 1,000 draws, in 100 tasks of up to a few hours. If the memory of a task runs out (`OUT_OF_MEMORY` in `sacct`), raise `MEM_RERUN` (e.g. 24G) and submit again.
 * **What the summary says** (`rerun_summary.txt`, per model): how the re-simulated draws ended (a tree of the window; more than 1,000 tips; too many species found early; fewer than 10 tips; still more than 2e8 lineages; time limit), the share of the draws given up that give a tree of the window (with an exact 95% interval; the draws that are still open count once as no and once as yes), how many training trees and draws given up there are in the corner, and from these **the share of the trees of the window that is missing, in the corner and in all**; the tips and lineages of the trees found; time and memory per draw, and what re-simulating all draws given up would cost. `rerun_results_<model>.rds` has one row per draw and the summary statistics of the trees of the window.
 * For every draw `rerun_task.R` first checks that the seed gives the stored rates again (it stops if not). With the old limit (`RERUN_MAX_LINEAGES=3e7`) a re-simulation stops exactly where the first one did (checked in the sandbox).
+* **How the networks do on the trees that were missing** (a minute of R; needs `run_v2/val_<model>_val.rds` of the validation and the model files in `models/`):
+
+  ```
+  Rscript rerun_network_check.R run_v2 ..      # writes run_v2/rerun/network_check.txt and network_check.csv
+  ```
+
+  It compares the posterior of the networks on the trees of the window that the re-simulation found with the check trees of the validation (all of them, those in the corner, and check trees with the same true rates and number of tips).
+* **Result of the run of version 2** (2026-12-17; `results_v2/rerun_summary.txt`, `results_v2/network_check.txt`): 8.7 to 17.1% (full) and 11.1 to 20.1% (equal_b) of the trees of the window in the corner are missing, all with lambda below 0.001 per crown age; on them the networks overestimate lambda by a factor of about 2.4 with too narrow intervals and underestimate b_i (or b) by about 10%, while the mean duration of speciation stays reliable. The networks were not trained again (`README.md`, section 1.1).
